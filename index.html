@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conteo Limonium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday field tool, calm and exact
+   IDEA the farm's phenological card: six stem stages on one line toward the cut
+   PICTURE the stem-to-cut track, token on the counted stage, cut date drawn large
+   COLOUR white ground, limonium lavender leads, stem green support, sharp magenta for the cut
+   TYPE Fraunces for titles and the big result, Figtree for the work
+   LAYOUT laptop: title band, then track full width with result; below, stage cards and the count log. Phone: title, track/result, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141019);--ink:light-dark(#1d1626,#efe9f6);--mute:light-dark(#5f566b,#b3a8c2);--lav:light-dark(#6b3fa0,#b892e6);--lavbg:light-dark(#f1eaf9,#251b33);--green:light-dark(#3f7a2b,#86c56c);--greenbg:light-dark(#eaf4e3,#1a2616);--cut:light-dark(#c2185b,#ff6fa5);--line:light-dark(#ddd3e8,#3a2f48);--card:light-dark(#ffffff,#1c1624)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--lav);color:#fff;padding-bottom:20px}
+:root[data-theme=dark] header.band{color:#1a1023}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header.band{color:#1a1023}}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font:600 24px/1.15 Fraunces,Georgia,serif;margin:0 0 12px;letter-spacing:-.01em}
+.sub{margin:0;opacity:.92;max-width:60ch}
+.controls{display:flex;flex-wrap:wrap;gap:12px 16px;margin-top:18px;align-items:end}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
+select,input{font:16px Figtree,system-ui,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+header select,header input{border-color:transparent}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--cut);outline-offset:2px}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--lav);background:var(--card);color:var(--lav);cursor:pointer}
+button.pri{background:var(--lav);color:var(--bg)}
+button:hover{filter:brightness(1.08)}
+.seg{display:inline-flex;border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;color:var(--ink);background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.track{background:var(--lavbg);border-bottom:1px solid var(--line)}
+.stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.st{display:grid;grid-template-rows:110px auto;text-align:left;padding:10px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:0;font-weight:500}
+.st svg{width:100%;height:110px}
+.st[aria-pressed=true]{border-color:var(--cut);box-shadow:0 0 0 2px var(--cut) inset}
+.st b{display:block;font-size:15px;line-height:1.2}
+.st small{display:block;color:var(--mute);font-size:13px;white-space:nowrap}
+.rail{position:relative;height:30px;margin:14px 0 4px}
+.rail .bar{position:absolute;top:13px;left:0;right:0;height:4px;background:var(--line);border-radius:4px}
+.rail .rem{position:absolute;top:11px;height:8px;background:var(--cut);border-radius:8px;transition:left .35s ease,width .35s ease}
+.rail .tick{position:absolute;top:2px;font-size:13px;color:var(--mute);transform:translateX(-50%);white-space:nowrap;top:20px}
+.res{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:stretch}
+.big{background:var(--card);border-radius:16px;padding:18px 20px;border:1.5px solid var(--line)}
+.num{font:700 clamp(56px,9vw,92px)/1 Fraunces,Georgia,serif;color:var(--cut);letter-spacing:-.03em}
+.num span{font-size:.36em;color:var(--ink);letter-spacing:0;margin-left:6px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+.kv dt{color:var(--mute);font-size:14px}
+.kv dd{margin:0;font-weight:600}
+.wk{font:700 34px/1.1 Fraunces,Georgia,serif;color:var(--lav)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end;margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td button{min-height:36px;padding:4px 10px;font-size:13px}
+.proj .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.proj .row b{white-space:nowrap}
+.proj .row small{display:block;color:var(--mute);font-size:13px;white-space:nowrap}
+.proj .b{height:18px;background:var(--green);border-radius:4px;min-width:3px}
+.proj .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.empty{color:var(--mute);padding:14px 0}
+.ref td,.ref th{font-size:14px}
+.ref td.hi{background:var(--lavbg);font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.stages{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.res{grid-template-columns:minmax(0,1fr)}.st{grid-template-rows:80px auto}.st svg{height:80px}.rail .tick:nth-child(odd){display:none}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
+@media(prefers-reduced-motion:reduce){.rail .rem{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Conteo Limonium</h1>
+  <p class="sub">¿Cuándo se corta este tallo? Escoja la fecha del conteo y el punto fenológico que observa. La app calcula las semanas que faltan para el corte y la semana de cosecha.</p>
+  <div class="controls">
+    <label class="f">Variedad<select id="var"></select></label>
+    <label class="f">Fecha del conteo<input type="date" id="fecha"></label>
+    <label class="f">Semana<input type="number" id="sem" min="1" max="53" step="1" inputmode="numeric" style="width:6.5em"></label>
+    <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:600">Calcular con
+      <div class="seg" role="group" aria-label="Base de cálculo"><button id="bDias" aria-pressed="true">Días</button><button id="bSem" aria-pressed="false">Semanas</button></div>
+    </div>
+  </div>
+</div></header>
+
+<section class="band track"><div class="wrap">
+  <div class="stages" id="stages" role="group" aria-label="Punto fenológico"></div>
+  <div class="rail" id="rail" aria-hidden="true"></div>
+  <div class="res">
+    <div class="big">
+      <div style="font-weight:600;color:var(--mute)" id="rLbl">Faltan para el corte</div>
+      <div class="num" id="rSem">8<span>semanas</span></div>
+      <div id="rDias" style="font-weight:600"></div>
+      <p class="note" id="rNote"></p>
+    </div>
+    <div class="big">
+      <div style="font-weight:600;color:var(--mute)">Cosecha estimada</div>
+      <div class="wk" id="rWk"></div>
+      <dl class="kv" style="margin-top:10px">
+        <dt>Fecha de corte</dt><dd id="rFecha"></dd>
+        <dt>Semana del conteo</dt><dd id="rWkC"></dd>
+        <dt>Rango de la semana</dt><dd id="rRango"></dd>
+      </dl>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>Conteo por bloque</h2>
+    <p class="note" style="margin:0 0 12px">Registre los tallos contados en cada punto. Se usan la variedad, la fecha y la base de cálculo de arriba.</p>
+    <form class="form" id="fConteo">
+      <label class="f">Bloque<select id="cBloque"></select></label>
+      <label class="f">Punto<select id="cPunto"></select></label>
+      <label class="f">Tallos<input id="cTallos" type="number" min="1" step="1" inputmode="numeric" value="100"></label>
+      <button class="pri" type="submit">Agregar</button>
+    </form>
+    <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th>Bloque</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Tallos</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="tools">
+      <button type="button" id="bCopy">Copiar para Excel</button>
+      <button type="button" id="bUndo">Deshacer</button>
+      <button type="button" id="bClear">Borrar todo</button>
+      <span id="msg" class="note" style="margin:auto 0" role="status"></span>
+    </div>
+  </div>
+  <div>
+    <h2>Tallos proyectados por semana de corte</h2>
+    <div class="proj" id="proj"></div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--greenbg)"><div class="wrap">
+  <h2>Tabla de puntos fenológicos</h2>
+  <div class="scroll"><table class="ref" id="tRef"></table></div>
+  <p class="note">Fuentes: “Tarjeta Puntos fenológicos limonium variedad Splendid 1.1” (versión vigente para Splendid) y “Fenología Limonium.xlsx” (Splendid versión anterior, Misty Blue y Misty White), Flores Ubaté S.A.S. Los días y las semanas de cada tarjeta no siempre coinciden (por ejemplo 58 días son 8,3 semanas, no 7,7); por eso puede elegir arriba si calcula con los días o con las semanas de la tarjeta.</p>
+</div></section>
+<footer class="band"><div class="wrap">Semanas numeradas según ISO (lunes a domingo). Los registros del conteo se guardan solo en este navegador.</div></footer>
+
+<script>
+{
+const BLOQUES=[14,16,18,20,22,32,33,34,35,36,37].map(n=>'Bl '+n);
+const PUNTOS=['Punto mini','Punto medio','Punto pequeño','Punto espiga','Rayando color','Punto café'];
+const VAR={
+  spl11:{n:'Splendid (tarjeta 1.1)',d:[60,58,52,45,36,20],w:[8,7.7,7,6,5,2.6]},
+  splA:{n:'Splendid (versión anterior)',d:[60,56,49,38,28,21],w:[8.5,8,7,6.3,4,3]},
+  mb:{n:'Misty Blue',d:[64,60,52,42,32,25],w:[8.5,8,7.5,6,4.5,3.5]},
+  mw:{n:'Misty White',d:[60,56,49,38,28,20],w:[8.5,8,7,5.5,4,3]}
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtN=(x,d=1)=>Number(x).toLocaleString('es-CO',{maximumFractionDigits:d});
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const fLarga=d=>DIA[d.getDay()]+' '+d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear();
+const fCorta=d=>d.getDate()+' '+MES[d.getMonth()];
+function isoW(d){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());const day=(t.getDay()+6)%7;t.setDate(t.getDate()-day+3);const y=t.getFullYear();const f=new Date(y,0,4);const w=1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7);return{y,w}}
+const lunes=d=>addD(d,-((d.getDay()+6)%7));
+const lunesISO=(y,w)=>addD(lunes(new Date(y,0,4)),(w-1)*7);
+
+let st={v:'spl11',p:0,base:'d',fecha:ymd(new Date())};
+let rows=[],hist=[];
+try{const s=JSON.parse(localStorage.getItem('lmz-st')||'null');if(s&&VAR[s.v])st={...st,bl:BLOQUES.includes(s.bl)?s.bl:BLOQUES[0],v:s.v,base:s.base==='w'?'w':'d',p:+s.p||0};rows=JSON.parse(localStorage.getItem('lmz-rows2')||'[]');if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}
+const save=()=>{try{localStorage.setItem('lmz-st',JSON.stringify(st));localStorage.setItem('lmz-rows2',JSON.stringify(rows))}catch(e){}};
+
+function dias(v,p,base){const V=VAR[v];return base==='w'?Math.round(V.w[p]*7):V.d[p]}
+function semanas(v,p,base){const V=VAR[v];return base==='w'?V.w[p]:V.d[p]/7}
+
+/* stem drawings: one per stage, growing in branching and colour */
+function stem(i){
+  const g='var(--green)',l='var(--lav)',c='#8a6a4a';
+  let s='<path d="M50 108 C50 80 49 50 50 '+(i<3?26:20)+'" stroke="'+g+'" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  if(i===0)s+='<path d="M50 30 C43 20 46 8 52 4 C56 12 57 22 50 30Z" fill="'+g+'" opacity=".85"/>';
+  if(i>=1&&i<=2){s+='<path d="M50 28 C45 18 48 8 52 6 C55 14 55 22 50 28Z" fill="'+g+'"/>';const n=i===1?3:2;for(let k=0;k<n;k++){const y=50+k*18,dx=k%2?-1:1;s+='<path d="M50 '+y+' q'+(dx*12)+' -6 '+(dx*16)+' -14" stroke="'+g+'" stroke-width="2.5" fill="none" stroke-linecap="round"/>'}}
+  if(i>=3){const br=[[50,22,30,4],[50,22,70,6],[50,40,24,22],[50,40,78,20],[50,60,28,42],[50,60,74,40]];br.forEach(b=>{s+='<path d="M'+b[0]+' '+b[1]+' Q'+((b[0]+b[2])/2)+' '+(b[1]-4)+' '+b[2]+' '+b[3]+'" stroke="'+g+'" stroke-width="2.2" fill="none" stroke-linecap="round"/>';if(i>=4){for(let k=0;k<4;k++){const t=.4+k*.2,x=b[0]+(b[2]-b[0])*t,y=b[1]+(b[3]-b[1])*t-3;s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(i===5?3.2:2.2)+'" fill="'+(i===5&&k%2?c:l)+'" opacity="'+(i===4?.55:.95)+'"/>'}}})}
+  return '<svg viewBox="0 0 100 110" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'+s+'</svg>';
+}
+
+function renderTop(){
+  const V=VAR[st.v];
+  $('var').innerHTML=Object.entries(VAR).map(([k,o])=>'<option value="'+k+'"'+(k===st.v?' selected':'')+'>'+o.n+'</option>').join('');
+  $('fecha').value=st.fecha;
+  $('sem').value=isoW(parse(st.fecha)).w;
+  $('bDias').setAttribute('aria-pressed',st.base==='d');$('bSem').setAttribute('aria-pressed',st.base==='w');
+  $('stages').innerHTML=PUNTOS.map((n,i)=>'<button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button>').join('');
+  {const cur=$('cBloque').value||st.bl||BLOQUES[0];$('cBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===cur?' selected':'')+'>'+b+'</option>').join('')}
+  $('cPunto').innerHTML=PUNTOS.map((n,i)=>'<option value="'+i+'"'+(i===st.p?' selected':'')+'>'+n+'</option>').join('');
+  const max=Math.max(...V.d),dd=dias(st.v,st.p,st.base),left=(1-dd/max)*100;
+  let rail='<div class="bar"></div><div class="rem" style="left:'+left+'%;width:'+(100-left)+'%"></div>';
+  for(let w=0;w<=Math.ceil(max/7);w+=1){const x=(1-(w*7)/max)*100;if(x<0)break;rail+='<span class="tick" style="left:'+x+'%">'+(w===0?'Corte':w+' sem')+'</span>'}
+  $('rail').innerHTML=rail;
+  const fc=parse(st.fecha),cut=addD(fc,dd),wc=isoW(cut),w0=isoW(fc),m=lunes(cut);
+  const sem=semanas(st.v,st.p,st.base);
+  $('rSem').innerHTML=esc(fmtN(sem))+'<span>semanas</span>';
+  $('rDias').textContent=dd+' días desde el conteo · '+PUNTOS[st.p]+' · '+V.n;
+  $('rNote').textContent=st.base==='d'?'Calculado con los días de la tarjeta ('+V.d[st.p]+' d = '+fmtN(V.d[st.p]/7)+' sem). La tarjeta indica '+fmtN(V.w[st.p])+' semanas.':'Calculado con las semanas de la tarjeta ('+fmtN(V.w[st.p])+' sem ≈ '+dd+' días). La tarjeta indica '+V.d[st.p]+' días.';
+  $('rWk').textContent='Semana '+wc.w+' de '+wc.y;
+  $('rFecha').textContent=fLarga(cut);
+  $('rWkC').textContent='Semana '+w0.w+' de '+w0.y;
+  $('rRango').textContent=fCorta(m)+' al '+fCorta(addD(m,6));
+  renderRef();
+}
+
+function renderRef(){
+  const ks=Object.keys(VAR);
+  $('tRef').innerHTML='<thead><tr><th>Punto</th>'+ks.map(k=>'<th class="n">'+VAR[k].n+'</th>').join('')+'</tr></thead><tbody>'+PUNTOS.map((n,i)=>'<tr><td>'+n+'</td>'+ks.map(k=>'<td class="n'+(k===st.v&&i===st.p?' hi':'')+'">'+VAR[k].d[i]+' d · '+fmtN(VAR[k].w[i])+' sem</td>').join('')+'</tr>').join('')+'</tbody>';
+}
+
+function cutOf(r){return addD(parse(r.f),dias(r.v,r.p,r.b))}
+function renderConteo(){
+  const tb=$('tConteo').tBodies[0];
+  if(!rows.length){tb.innerHTML='<tr><td colspan="7" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
+  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);return '<tr><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Variedad">'+esc(VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Tallos">'+fmtN(r.t,0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
+  const agg={};rows.forEach(r=>{const c=cutOf(r),w=isoW(c),k=w.y+'-'+pad(w.w);(agg[k]=agg[k]||{w,m:lunes(c),t:0}).t+=r.t});
+  const ks=Object.keys(agg).sort(),mx=Math.max(1,...ks.map(k=>agg[k].t)),tot=ks.reduce((a,k)=>a+agg[k].t,0);
+  $('proj').innerHTML=ks.length?ks.map(k=>{const a=agg[k];return '<div class="row"><div><b>Semana '+a.w.w+'</b><small>'+fCorta(a.m)+' – '+fCorta(addD(a.m,6))+'</small></div><div class="b" style="width:'+(a.t/mx*100)+'%"></div><div class="v">'+fmtN(a.t,0)+'</div></div>'}).join('')+'<div class="row"><div><b>Total</b></div><div></div><div class="v">'+fmtN(tot,0)+'</div></div>':'<p class="empty">La proyección aparece cuando registre tallos.</p>';
+}
+
+function render(){renderTop();renderConteo();save()}
+
+$('var').addEventListener('change',e=>{st.v=e.target.value;render()});
+$('fecha').addEventListener('change',e=>{if(e.target.value){st.fecha=e.target.value;render()}});
+$('sem').addEventListener('change',e=>{const w=parseInt(e.target.value,10),y=isoW(parse(st.fecha)).y,d=lunesISO(y,w||1);if(w>=1&&w<=53&&isoW(d).w===w){st.fecha=ymd(d);$('msg').textContent='';render()}else{e.target.value=isoW(parse(st.fecha)).w;$('msg').textContent='Semana no válida para '+y+'.'}});
+$('bDias').addEventListener('click',()=>{st.base='d';render()});
+$('bSem').addEventListener('click',()=>{st.base='w';render()});
+$('stages').addEventListener('click',e=>{const b=e.target.closest('.st');if(b){st.p=+b.dataset.i;render()}});
+$('fConteo').addEventListener('submit',e=>{e.preventDefault();const t=parseInt($('cTallos').value,10);const bl=$('cBloque').value;st.bl=bl;if(!(t>0)){$('msg').textContent='Escriba un número de tallos mayor que cero.';return}hist.push(JSON.stringify(rows));rows.push({bl,v:st.v,f:st.fecha,p:+$('cPunto').value,t,b:st.base});$('msg').textContent='';render()});
+$('tConteo').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){hist.push(JSON.stringify(rows));rows.splice(+b.dataset.del,1);render()}});
+$('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
+$('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
+$('bCopy').addEventListener('click',async()=>{const h=['Bloque','Variedad','Fecha conteo','Semana conteo','Punto','Tallos','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
+
+/* sample entries so the tool opens in use */
+let seeded=false;try{seeded=localStorage.getItem('lmz-rows2')!==null}catch(e){}
+if(!rows.length&&!seeded){rows=[{bl:'Bl 14',v:'spl11',f:st.fecha,p:1,t:420,b:'d'},{bl:'Bl 14',v:'spl11',f:st.fecha,p:3,t:310,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:4,t:180,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:5,t:95,b:'d'}];$('msg').textContent='Registros de ejemplo: bórrelos con “Borrar todo”.'}
+render();
+}
+</script>
+</body>
+</html>
