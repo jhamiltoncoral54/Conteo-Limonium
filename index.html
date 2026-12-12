@@ -102,6 +102,12 @@ footer{font-size:13px;color:var(--mute)}
 </div></header>
 
 <section class="band track"><div class="wrap">
+  <h2>Conteo por bloque</h2>
+  <form class="form" id="fConteo" style="max-width:640px">
+    <label class="f">Bloque<select id="cBloque"></select></label>
+    <button class="pri" type="submit">Registrar bloque</button>
+  </form>
+  <p class="note" style="margin:0 0 14px">Sume los tallos con − y + debajo de cada punto y toque Registrar bloque. Toque la imagen para ver las semanas a corte.</p>
   <div class="stages" id="stages" role="group" aria-label="Punto fenológico"></div>
   <div class="rail" id="rail" aria-hidden="true"></div>
   <div class="res">
@@ -125,12 +131,7 @@ footer{font-size:13px;color:var(--mute)}
 
 <section class="band"><div class="wrap grid2">
   <div>
-    <h2>Conteo por bloque</h2>
-    <p class="note" style="margin:0 0 12px">Registre los tallos contados en cada punto. Se usan la variedad, la fecha y la base de cálculo de arriba.</p>
-    <form class="form" id="fConteo">
-      <label class="f">Bloque<select id="cBloque"></select></label>
-      <button class="pri" type="submit">Registrar bloque</button>
-    </form>
+    <h2>Registros del conteo</h2>
     <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th>Bloque</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Tallos</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
     <div class="tools">
       <button type="button" id="bCopy">Copiar para Excel</button>
