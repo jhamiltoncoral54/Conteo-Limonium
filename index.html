@@ -105,8 +105,10 @@ footer{font-size:13px;color:var(--mute)}
   <h2>Conteo por bloque</h2>
   <form class="form" id="fConteo" style="max-width:640px">
     <label class="f">Bloque<select id="cBloque"></select></label>
+    <label class="f" id="lPil" style="grid-column:span 2">Cama piloto<select id="cPil"></select></label>
     <button class="pri" type="submit">Registrar bloque</button>
   </form>
+  <p class="note" id="pilInfo" style="margin:0 0 6px;color:var(--ink)"></p>
   <p class="note" style="margin:0 0 14px">Sume los tallos con − y + debajo de cada punto y toque Registrar bloque. Toque la imagen para ver las semanas a corte.</p>
   <div class="stages" id="stages" role="group" aria-label="Punto fenológico"></div>
   <div class="rail" id="rail" aria-hidden="true"></div>
@@ -132,7 +134,7 @@ footer{font-size:13px;color:var(--mute)}
 <section class="band"><div class="wrap grid2">
   <div>
     <h2>Registros del conteo</h2>
-    <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th>Bloque</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Tallos</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th>Bloque</th><th>Cama piloto</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Contados</th><th class="n">Estimados</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
     <div class="tools">
       <button type="button" id="bCopy">Copiar para Excel</button>
       <button type="button" id="bUndo">Deshacer</button>
@@ -141,7 +143,8 @@ footer{font-size:13px;color:var(--mute)}
     </div>
   </div>
   <div>
-    <h2>Tallos proyectados por semana de corte</h2>
+    <h2>Tallos estimados por semana de corte</h2>
+    <p class="note" style="margin:0 0 8px">Conteo de la cama piloto extrapolado a las camas que representa, según las plantas del plano de siembra.</p>
     <div class="proj" id="proj"></div>
   </div>
 </div></section>
@@ -153,9 +156,15 @@ footer{font-size:13px;color:var(--mute)}
 </div></section>
 <footer class="band"><div class="wrap">Semanas numeradas según ISO (lunes a domingo). Los registros del conteo se guardan solo en este navegador.</div></footer>
 
+<script src="datos/siembra.js"></script>
 <script>
 {
-const BLOQUES=[14,16,18,20,22,32,33,34,35,36,37].map(n=>'Bl '+n);
+const SB=(window.SIEMBRA&&Array.isArray(window.SIEMBRA.pilotos))?window.SIEMBRA:{pilotos:[]};
+const PIL=SB.pilotos;
+const BLOQUES=PIL.length?[...new Set(PIL.map(p=>'Bl '+p.bl))]:[14,16,18,20,22,32,33,34,35,36,37].map(n=>'Bl '+n);
+const VMAP={'Splendid Blue':'spl11','Misty Blue':'mb','Misty White':'mw'};
+const pilKey=p=>p.bl+'-'+p.nv+'-'+p.cm;
+const pilOf=k=>PIL.find(p=>pilKey(p)===k);
 const PUNTOS=['Punto mini','Punto medio','Punto pequeño','Punto espiga','Rayando color','Punto café'];
 const VAR={
   spl11:{n:'Splendid (tarjeta 1.1)',d:[60,58,52,45,36,20],w:[8,7.7,7,6,5,2.6]},
@@ -180,8 +189,8 @@ const lunesISO=(y,w)=>addD(lunes(new Date(y,0,4)),(w-1)*7);
 
 let st={v:'spl11',p:0,base:'d',fecha:ymd(new Date())};
 let rows=[],hist=[],cnt=[0,0,0,0,0,0];
-try{const s=JSON.parse(localStorage.getItem('lmz-st')||'null');if(s&&VAR[s.v])st={...st,bl:BLOQUES.includes(s.bl)?s.bl:BLOQUES[0],v:s.v,base:s.base==='w'?'w':'d',p:+s.p||0};rows=JSON.parse(localStorage.getItem('lmz-rows2')||'[]');if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}
-const save=()=>{try{localStorage.setItem('lmz-st',JSON.stringify(st));localStorage.setItem('lmz-rows2',JSON.stringify(rows))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('lmz-st')||'null');if(s&&VAR[s.v])st={...st,bl:BLOQUES.includes(s.bl)?s.bl:BLOQUES[0],v:s.v,pil:s.pil||'',base:s.base==='w'?'w':'d',p:+s.p||0};rows=JSON.parse(localStorage.getItem('lmz-rows3')||'[]');if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}
+const save=()=>{try{localStorage.setItem('lmz-st',JSON.stringify(st));localStorage.setItem('lmz-rows3',JSON.stringify(rows))}catch(e){}};
 
 function dias(v,p,base){const V=VAR[v];return base==='w'?Math.round(V.w[p]*7):V.d[p]}
 function semanas(v,p,base){const V=VAR[v];return base==='w'?V.w[p]:V.d[p]/7}
@@ -203,7 +212,7 @@ function renderTop(){
   $('sem').value=isoW(parse(st.fecha)).w;
   $('bDias').setAttribute('aria-pressed',st.base==='d');$('bSem').setAttribute('aria-pressed',st.base==='w');
   $('stages').innerHTML=PUNTOS.map((n,i)=>'<div class="sc"><button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button><div class="ci"><button type="button" data-d="-1" data-i="'+i+'" aria-label="Restar '+n+'">−</button><input type="number" min="0" step="1" inputmode="numeric" value="'+cnt[i]+'" id="c'+i+'" data-c="'+i+'" aria-label="Tallos '+n+'"><button type="button" data-d="1" data-i="'+i+'" aria-label="Sumar '+n+'">+</button></div></div>').join('');
-  {const cur=$('cBloque').value||st.bl||BLOQUES[0];$('cBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===cur?' selected':'')+'>'+b+'</option>').join('')}
+  {const cur=$('cBloque').value||st.bl||BLOQUES[0];$('cBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===cur?' selected':'')+'>'+b+'</option>').join('');renderPil()}
   const max=Math.max(...V.d),dd=dias(st.v,st.p,st.base),left=(1-dd/max)*100;
   let rail='<div class="bar"></div><div class="rem" style="left:'+left+'%;width:'+(100-left)+'%"></div>';
   for(let w=0;w<=Math.ceil(max/7);w+=1){const x=(1-(w*7)/max)*100;if(x<0)break;rail+='<span class="tick" style="left:'+x+'%">'+(w===0?'Corte':w+' sem')+'</span>'}
@@ -220,17 +229,29 @@ function renderTop(){
   renderRef();
 }
 
+function renderPil(){
+  $('lPil').style.display=PIL.length?'':'none';
+  if(!PIL.length){$('pilInfo').textContent='';return}
+  const bl=$('cBloque').value.replace('Bl ',''),ls=PIL.filter(p=>p.bl===bl);
+  if(!ls.some(p=>pilKey(p)===st.pil))st.pil=ls.length?pilKey(ls[0]):'';
+  $('cPil').innerHTML=ls.map(p=>'<option value="'+esc(pilKey(p))+'"'+(pilKey(p)===st.pil?' selected':'')+'>Nave '+esc(p.nv)+' · Cama '+esc(p.cm)+' ('+esc(p.ld)+') · '+esc(p.vr)+'</option>').join('');
+  const p=pilOf(st.pil);
+  $('pilInfo').textContent=p?('Cama '+p.cm+': '+fmtN(p.pl,0)+' plantas. Representa '+p.gc+' camas ('+p.camas.join(', ')+') con '+fmtN(p.gp,0)+' plantas, factor ×'+fmtN(p.gp/p.pl,2)+'. Siembra '+p.fs+(VMAP[p.vr]?'':'. Sin tarjeta para '+p.vr+': se usa Splendid 1.1')+'.'):'';
+}
+function usePil(){if(!pilOf(st.pil)){const ls=PIL.filter(p=>'Bl '+p.bl===(st.bl||BLOQUES[0]));if(ls.length)st.pil=pilKey(ls[0])}const p=pilOf(st.pil);if(p){st.v=VMAP[p.vr]||'spl11'}}
+
 function renderRef(){
   const ks=Object.keys(VAR);
   $('tRef').innerHTML='<thead><tr><th>Punto</th>'+ks.map(k=>'<th class="n">'+VAR[k].n+'</th>').join('')+'</tr></thead><tbody>'+PUNTOS.map((n,i)=>'<tr><td>'+n+'</td>'+ks.map(k=>'<td class="n'+(k===st.v&&i===st.p?' hi':'')+'">'+VAR[k].d[i]+' d · '+fmtN(VAR[k].w[i])+' sem</td>').join('')+'</tr>').join('')+'</tbody>';
 }
 
+function est(r){return Math.round(r.t*(r.fac||1))}
 function cutOf(r){return addD(parse(r.f),dias(r.v,r.p,r.b))}
 function renderConteo(){
   const tb=$('tConteo').tBodies[0];
-  if(!rows.length){tb.innerHTML='<tr><td colspan="7" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
-  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);return '<tr><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Variedad">'+esc(VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Tallos">'+fmtN(r.t,0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
-  const agg={};rows.forEach(r=>{const c=cutOf(r),w=isoW(c),k=w.y+'-'+pad(w.w);(agg[k]=agg[k]||{w,m:lunes(c),t:0}).t+=r.t});
+  if(!rows.length){tb.innerHTML='<tr><td colspan="9" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
+  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);return '<tr><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Cama piloto">'+(r.cm?'N'+esc(r.nv)+' · '+esc(r.cm)+' ×'+fmtN(r.fac,2):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+fmtN(r.t,0)+'</td><td class="n" data-l="Estimados">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
+  const agg={};rows.forEach(r=>{const c=cutOf(r),w=isoW(c),k=w.y+'-'+pad(w.w);(agg[k]=agg[k]||{w,m:lunes(c),t:0}).t+=est(r)});
   const ks=Object.keys(agg).sort(),mx=Math.max(1,...ks.map(k=>agg[k].t)),tot=ks.reduce((a,k)=>a+agg[k].t,0);
   $('proj').innerHTML=ks.length?ks.map(k=>{const a=agg[k];return '<div class="row"><div><b>Semana '+a.w.w+'</b><small>'+fCorta(a.m)+' – '+fCorta(addD(a.m,6))+'</small></div><div class="b" style="width:'+(a.t/mx*100)+'%"></div><div class="v">'+fmtN(a.t,0)+'</div></div>'}).join('')+'<div class="row"><div><b>Total</b></div><div></div><div class="v">'+fmtN(tot,0)+'</div></div>':'<p class="empty">La proyección aparece cuando registre tallos.</p>';
 }
@@ -244,16 +265,18 @@ $('bDias').addEventListener('click',()=>{st.base='d';render()});
 $('bSem').addEventListener('click',()=>{st.base='w';render()});
 $('stages').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d){const i=+d.dataset.i;cnt[i]=Math.max(0,cnt[i]+(+d.dataset.d));$('c'+i).value=cnt[i];return}const b=e.target.closest('.st');if(b){st.p=+b.dataset.i;render()}});
 $('stages').addEventListener('input',e=>{const c=e.target.dataset.c;if(c!=null)cnt[+c]=Math.max(0,parseInt(e.target.value,10)||0)});
-$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const add=PUNTOS.map((n,i)=>({i,t:cnt[i]})).filter(x=>x.t>0);if(!add.length){$('msg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));add.forEach(x=>rows.push({bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base}));cnt=cnt.map(()=>0);$('msg').textContent='Registrado '+bl+'.';render()});
+$('cBloque').addEventListener('change',()=>{st.bl=$('cBloque').value;st.pil='';renderPil();usePil();render()});
+$('cPil').addEventListener('change',e=>{st.pil=e.target.value;usePil();render()});
+$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const P=pilOf(st.pil);const add=PUNTOS.map((n,i)=>({i,t:cnt[i]})).filter(x=>x.t>0);if(!add.length){$('msg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));add.forEach(x=>rows.push(Object.assign({bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base},P?{nv:P.nv,cm:P.cm,vr:P.vr,fac:P.gp/P.pl,gc:P.gc}:{})));cnt=cnt.map(()=>0);$('msg').textContent='Registrado '+bl+(P?' cama '+P.cm:'')+'.';render()});
 $('tConteo').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){hist.push(JSON.stringify(rows));rows.splice(+b.dataset.del,1);render()}});
 $('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
 $('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
-$('bCopy').addEventListener('click',async()=>{const h=['Bloque','Variedad','Fecha conteo','Semana conteo','Punto','Tallos','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
+$('bCopy').addEventListener('click',async()=>{const h=['Bloque','Nave','Cama piloto','Camas representadas','Factor','Variedad','Fecha conteo','Semana conteo','Punto','Tallos contados','Tallos estimados','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,r.nv||'',r.cm||'',r.gc||'',(r.fac||1).toFixed(2).replace('.',','),r.vr||VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,est(r),dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
 
 /* sample entries so the tool opens in use */
-let seeded=false;try{seeded=localStorage.getItem('lmz-rows2')!==null}catch(e){}
-if(!rows.length&&!seeded){rows=[{bl:'Bl 14',v:'spl11',f:st.fecha,p:1,t:420,b:'d'},{bl:'Bl 14',v:'spl11',f:st.fecha,p:3,t:310,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:4,t:180,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:5,t:95,b:'d'}];$('msg').textContent='Registros de ejemplo: bórrelos con “Borrar todo”.'}
-render();
+let seeded=false;try{seeded=localStorage.getItem('lmz-rows3')!==null}catch(e){}
+if(!rows.length&&!seeded&&!PIL.length){rows=[{bl:'Bl 14',v:'spl11',f:st.fecha,p:1,t:420,b:'d'},{bl:'Bl 14',v:'spl11',f:st.fecha,p:3,t:310,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:4,t:180,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:5,t:95,b:'d'}];$('msg').textContent='Registros de ejemplo: bórrelos con “Borrar todo”.'}
+usePil();render();
 }
 </script>
 </body>

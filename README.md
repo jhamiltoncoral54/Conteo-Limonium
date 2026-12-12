@@ -23,3 +23,15 @@ Abra `index.html` en el navegador (no necesita instalación ni servidor).
 | Punto café | 20 d · 2,6 sem | 21 d · 3 sem | 25 d · 3,5 sem | 20 d · 3 sem |
 
 Por defecto la fecha de corte se calcula con los días; hay un botón para usar las semanas de la tarjeta. Semanas numeradas según ISO (lunes a domingo). Los registros se guardan solo en el navegador.
+
+## Plano de siembra y camas piloto
+
+`scripts/convertir_siembra.py` convierte el Excel del plano de siembra en `datos/siembra.js`, que la app carga para listar las camas piloto de cada bloque.
+
+```
+python scripts/convertir_siembra.py "Siembra Actual.xlsx"
+```
+
+Cada grupo de camas (columna `Piloto/homogenea`, p. ej. `1` y `1P`) tiene una cama piloto. El conteo de la piloto se extrapola al grupo:
+`tallos estimados = tallos contados × plantas del grupo / plantas de la cama piloto` (normalmente ×5).
+Sin `datos/siembra.js` la app funciona con la lista fija de bloques y sin extrapolación.
