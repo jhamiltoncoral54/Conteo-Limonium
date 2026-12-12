@@ -170,6 +170,13 @@ footer{font-size:13px;color:var(--mute)}
   <div class="vsum" id="vSum"></div>
   <div class="fig" id="vFig"><svg id="vSvg" role="img" aria-label="Tallos estimados por día en la ventana"></svg></div>
   <h2 style="margin-top:28px">Resumen tallos por bloque, variedad y semana</h2>
+  <div class="controls" style="margin:0 0 12px">
+    <label class="f">Año<input type="number" id="rY" value="2027" min="2024" max="2035" style="width:7em"></label>
+    <label class="f">Semana desde<input type="number" id="rW1" min="1" max="53" placeholder="ventana" style="width:7em"></label>
+    <label class="f">Semana hasta<input type="number" id="rW2" min="1" max="53" placeholder="ventana" style="width:7em"></label>
+    <button type="button" id="rClr">Usar ventana</button>
+  </div>
+  <p class="note" id="rNote" style="margin:0 0 8px"></p>
   <div class="scroll"><table class="res2" id="tRes"></table></div>
   <div class="tools"><button type="button" id="bCopyRes">Copiar resumen para Excel</button><span id="msgRes" class="note" style="margin:auto 0" role="status"></span></div>
   <p class="note">Eje X: días de la ventana agrupados por semana ISO. Eje Y: tallos estimados que llegan a punto de corte ese día (conteo de camas piloto extrapolado).</p>
@@ -301,8 +308,12 @@ function renderVentana(){
     if(mx){const x=L+pk*bw+bw/2,y=T+ph-ph*mx/top;o+='<text x="'+Math.min(Math.max(x,L+40),W-R-40)+'" y="'+Math.max(y-6,T+10)+'" text-anchor="middle" style="fill:var(--cut);font-weight:700">'+fmtN(mx,0)+'</text>'}
     sv.innerHTML=o};
   vDraw();
-  renderRes(a,b);
+  {const y=parseInt($('rY').value,10),w1=parseInt($('rW1').value,10),w2=parseInt($('rW2').value,10);
+   if(y&&w1>=1&&w1<=53&&w2>=1&&w2<=53){const y1=w1>w2?y-1:y,ra=lunesISO(y1,w1),rb=addD(lunesISO(y,w2),6);$('rNote').textContent='Mostrando semanas '+String(y1).slice(2)+'/'+pad(w1)+' a '+String(y).slice(2)+'/'+pad(w2)+' ('+fCorta(ra)+' al '+fCorta(rb)+').';renderRes(ra,rb)}
+   else{$('rNote').textContent='Mostrando las semanas de la ventana. Escriba semana desde y hasta para filtrar.';renderRes(a,b)}}
 }
+$('rY').addEventListener('change',renderVentana);$('rW1').addEventListener('change',renderVentana);$('rW2').addEventListener('change',renderVentana);
+$('rClr').addEventListener('click',()=>{$('rW1').value='';$('rW2').value='';renderVentana()});
 const GRUPOS=[['TOTAL BLUE',v=>/misty blue|supreme blue/i.test(v)],['TOTAL SPLENDID',v=>/splendid/i.test(v)],['TOTAL PINK',v=>/pink/i.test(v)],['TOTAL WHITE',v=>/white/i.test(v)]];
 let resTSV='';
 function renderRes(a,b){
