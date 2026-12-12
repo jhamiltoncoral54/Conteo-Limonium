@@ -116,7 +116,7 @@ footer{font-size:13px;color:var(--mute)}
   <h2>Conteo por bloque</h2>
   <form class="form" id="fConteo" style="max-width:640px">
     <label class="f">Bloque<select id="cBloque"></select></label>
-    <label class="f" id="lPil" style="grid-column:span 2">Nave<select id="cPil"></select></label>
+    <label class="f" id="lPil" style="grid-column:span 2">Nave y cama piloto<select id="cPil"></select></label>
     <label class="f">Plantas muestreadas<input type="number" id="cMues" min="1" step="1" inputmode="numeric" value="10"></label>
     <button class="pri" type="submit">Registrar bloque</button>
   </form>
@@ -192,10 +192,10 @@ footer{font-size:13px;color:var(--mute)}
 <script>
 {
 const SB=(window.SIEMBRA&&Array.isArray(window.SIEMBRA.pilotos))?window.SIEMBRA:{pilotos:[]};
-const PIL=(()=>{const m={};SB.pilotos.forEach(p=>{const k=p.bl+'-'+p.nv;const n=m[k]||(m[k]={bl:p.bl,nv:p.nv,cm:'',pil:[],vrs:[],gp:0,gc:0});n.pil.push(p.cm);if(!n.vrs.includes(p.vr))n.vrs.push(p.vr);n.gp+=p.gp;n.gc+=p.gc});return Object.values(m).map(n=>Object.assign(n,{cm:n.pil.join('/'),vr:n.vrs[0]}))})();
+const PIL=SB.pilotos.map(p=>Object.assign({},p,{vrs:[p.vr]}));
 const BLOQUES=PIL.length?[...new Set(PIL.map(p=>'Bl '+p.bl))]:[14,16,18,20,22,32,33,34,35,36,37].map(n=>'Bl '+n);
 const VMAP={'Splendid Blue':'spl11','Misty Blue':'mb','Misty White':'mw'};
-const pilKey=p=>p.bl+'-'+p.nv;
+const pilKey=p=>p.bl+'-'+p.nv+'-'+p.cm;
 const pilOf=k=>PIL.find(p=>pilKey(p)===k);
 const PUNTOS=['Punto mini','Punto medio','Punto pequeño','Punto espiga','Rayando color','Punto café'];
 const VAR={
@@ -266,9 +266,9 @@ function renderPil(){
   if(!PIL.length){$('pilInfo').textContent='';return}
   const bl=$('cBloque').value.replace('Bl ',''),ls=PIL.filter(p=>p.bl===bl);
   if(!ls.some(p=>pilKey(p)===st.pil))st.pil=ls.length?pilKey(ls[0]):'';
-  $('cPil').innerHTML=ls.map(p=>'<option value="'+esc(pilKey(p))+'"'+(pilKey(p)===st.pil?' selected':'')+'>Nave '+esc(p.nv)+' · pilotos '+esc(p.cm)+' · '+esc(p.vrs.join(', '))+'</option>').join('');
+  $('cPil').innerHTML=ls.map(p=>'<option value="'+esc(pilKey(p))+'"'+(pilKey(p)===st.pil?' selected':'')+'>Nave '+esc(p.nv)+' · Cama piloto '+esc(p.cm)+' (lado '+esc(p.ld)+') · '+esc(p.vr)+'</option>').join('');
   const p=pilOf(st.pil);
-  {const ms=Math.max(1,parseInt($('cMues').value,10)||10);$('pilInfo').textContent=p?('Nave '+p.nv+': '+fmtN(p.gp,0)+' plantas en '+p.gc+' camas. Camas piloto '+p.cm+'. Tallos estimados = tallos contados ÷ '+ms+' plantas muestreadas × '+fmtN(p.gp,0)+' plantas (×'+fmtN(p.gp/ms,1)+').'+(p.vrs.length>1?' Nave con varias variedades ('+p.vrs.join(', ')+'): se usa '+p.vr+'.':'')+(VMAP[p.vr]?'':' Sin tarjeta para '+p.vr+': se usa Splendid 1.1.')):''}
+  {const ms=Math.max(1,parseInt($('cMues').value,10)||10);$('pilInfo').textContent=p?('Nave '+p.nv+', cama piloto '+p.cm+' (lado '+p.ld+'): representa '+p.gc+' camas ('+p.camas.join(', ')+') con '+fmtN(p.gp,0)+' plantas. Tallos estimados = tallos contados ÷ '+ms+' plantas muestreadas × '+fmtN(p.gp,0)+' plantas (×'+fmtN(p.gp/ms,1)+').'+(VMAP[p.vr]?'':' Sin tarjeta para '+p.vr+': se usa Splendid 1.1.')):''}
 }
 function usePil(){if(!pilOf(st.pil)){const ls=PIL.filter(p=>'Bl '+p.bl===(st.bl||BLOQUES[0]));if(ls.length)st.pil=pilKey(ls[0])}const p=pilOf(st.pil);if(p){st.v=VMAP[p.vr]||'spl11'}}
 
@@ -282,7 +282,7 @@ function cutOf(r){return addD(parse(r.f),dias(r.v,r.p,r.b))}
 function renderConteo(){
   const tb=$('tConteo').tBodies[0];
   if(!rows.length){tb.innerHTML='<tr><td colspan="9" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
-  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);return '<tr><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+'':'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+fmtN(r.t,0)+'</td><td class="n" data-l="Estimados">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
+  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);return '<tr><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+' · cama '+esc(r.cm):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+fmtN(r.t,0)+'</td><td class="n" data-l="Estimados">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
   const agg={};rows.forEach(r=>{const c=cutOf(r),w=isoW(c),k=w.y+'-'+pad(w.w);(agg[k]=agg[k]||{w,m:lunes(c),t:0}).t+=est(r)});
   const ks=Object.keys(agg).sort(),mx=Math.max(1,...ks.map(k=>agg[k].t)),tot=ks.reduce((a,k)=>a+agg[k].t,0);
   $('proj').innerHTML=ks.length?ks.map(k=>{const a=agg[k];return '<div class="row"><div><b>Semana '+a.w.w+'</b><small>'+fCorta(a.m)+' – '+fCorta(addD(a.m,6))+'</small></div><div class="b" style="width:'+(a.t/mx*100)+'%"></div><div class="v">'+fmtN(a.t,0)+'</div></div>'}).join('')+'<div class="row"><div><b>Total</b></div><div></div><div class="v">'+fmtN(tot,0)+'</div></div>':'<p class="empty">La proyección aparece cuando registre tallos.</p>';
@@ -353,7 +353,7 @@ $('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloqu
 $('tConteo').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){hist.push(JSON.stringify(rows));rows.splice(+b.dataset.del,1);render()}});
 $('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
 $('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
-$('bCopy').addEventListener('click',async()=>{const h=['Bloque','Nave','Camas piloto','Plantas nave','Plantas muestreadas','Factor','Variedad','Fecha conteo','Semana conteo','Punto','Tallos contados','Tallos estimados','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,r.nv||'',r.cm||'',r.np||'',r.ms||'',(r.fac||1).toFixed(2).replace('.',','),r.vr||VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,est(r),dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
+$('bCopy').addEventListener('click',async()=>{const h=['Bloque','Nave','Camas piloto','Plantas representadas','Plantas muestreadas','Factor','Variedad','Fecha conteo','Semana conteo','Punto','Tallos contados','Tallos estimados','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,r.nv||'',r.cm||'',r.np||'',r.ms||'',(r.fac||1).toFixed(2).replace('.',','),r.vr||VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,est(r),dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
 
 /* sample entries so the tool opens in use */
 let seeded=false;try{seeded=localStorage.getItem('lmz-rows4')!==null}catch(e){}
