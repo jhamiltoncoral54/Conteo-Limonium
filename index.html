@@ -82,6 +82,11 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 .vsum small{color:var(--mute);font-size:13px}
 .fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig text{font:13px Figtree,system-ui,sans-serif;fill:var(--mute)}
+.res2 th,.res2 td{font-size:14px;padding:6px 8px;white-space:nowrap}
+.res2 td.n,.res2 th.n{text-align:right;font-variant-numeric:tabular-nums}
+.res2 tr.tb td{font-weight:700;border-bottom:2px solid var(--line)}
+.res2 tr.tg td{font-weight:700;background:var(--lavbg)}
+.res2 td.bl{font-weight:700;vertical-align:top}
 .proj .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .empty{color:var(--mute);padding:14px 0}
 .ref td,.ref th{font-size:14px}
@@ -164,6 +169,9 @@ footer{font-size:13px;color:var(--mute)}
   </div>
   <div class="vsum" id="vSum"></div>
   <div class="fig" id="vFig"><svg id="vSvg" role="img" aria-label="Tallos estimados por día en la ventana"></svg></div>
+  <h2 style="margin-top:28px">Resumen tallos por bloque, variedad y semana</h2>
+  <div class="scroll"><table class="res2" id="tRes"></table></div>
+  <div class="tools"><button type="button" id="bCopyRes">Copiar resumen para Excel</button><span id="msgRes" class="note" style="margin:auto 0" role="status"></span></div>
   <p class="note">Eje X: días de la ventana agrupados por semana ISO. Eje Y: tallos estimados que llegan a punto de corte ese día (conteo de camas piloto extrapolado).</p>
 </div></section>
 
@@ -293,7 +301,27 @@ function renderVentana(){
     if(mx){const x=L+pk*bw+bw/2,y=T+ph-ph*mx/top;o+='<text x="'+Math.min(Math.max(x,L+40),W-R-40)+'" y="'+Math.max(y-6,T+10)+'" text-anchor="middle" style="fill:var(--cut);font-weight:700">'+fmtN(mx,0)+'</text>'}
     sv.innerHTML=o};
   vDraw();
+  renderRes(a,b);
 }
+const GRUPOS=[['TOTAL BLUE',v=>/misty blue|supreme blue/i.test(v)],['TOTAL SPLENDID',v=>/splendid/i.test(v)],['TOTAL PINK',v=>/pink/i.test(v)],['TOTAL WHITE',v=>/white/i.test(v)]];
+let resTSV='';
+function renderRes(a,b){
+  const wks=[];for(let d=lunes(a);d<=b;d=addD(d,7)){const w=isoW(d);wks.push({k:w.y+'-'+pad(w.w),l:String(w.y).slice(2)+'/'+pad(w.w)})}
+  const bv={};SB.pilotos.forEach(p=>{(bv[p.bl]=bv[p.bl]||new Set()).add(p.vr)});
+  const val={};rows.forEach(r=>{const c=cutOf(r);if(c<a||c>b)return;const w=isoW(c),k=w.y+'-'+pad(w.w),bl=r.bl.replace('Bl ',''),vr=r.vr||VAR[r.v].n;(bv[bl]=bv[bl]||new Set()).add(vr);const key=bl+'|'+vr;val[key]=val[key]||{};val[key][k]=(val[key][k]||0)+est(r)});
+  const g=(bl,vr,k)=>(val[bl+'|'+vr]||{})[k]||0;
+  const bls=Object.keys(bv).sort((x,y)=>(parseInt(x)||999)-(parseInt(y)||999));
+  const cells=arr=>arr.map(v=>'<td class="n">'+(v?fmtN(v,0):'')+'</td>').join('')+'<td class="n"><b>'+fmtN(arr.reduce((x,y)=>x+y,0),0)+'</b></td>';
+  let h='<thead><tr><th>Bloque</th><th>Variedad</th>'+wks.map(w=>'<th class="n">Sem '+w.l+'</th>').join('')+'<th class="n">Total</th></tr></thead><tbody>';
+  const T=[['Bloque','Variedad'].concat(wks.map(w=>'Sem '+w.l),['Total']).join('\t')];
+  const allV={};
+  bls.forEach(bl=>{const vs=[...bv[bl]].sort();vs.forEach((vr,i)=>{const arr=wks.map(w=>g(bl,vr,w.k));allV[vr]=(allV[vr]||wks.map(()=>0)).map((x,j)=>x+arr[j]);h+='<tr>'+(i===0?'<td class="bl" rowspan="'+(vs.length+(vs.length>1?1:0))+'">'+esc(bl)+'</td>':'')+'<td>'+esc(vr)+'</td>'+cells(arr)+'</tr>';T.push([bl,vr].concat(arr,[arr.reduce((x,y)=>x+y,0)]).join('\t'))});
+    if(vs.length>1){const arr=wks.map(w=>vs.reduce((x,vr)=>x+g(bl,vr,w.k),0));h+='<tr class="tb"><td>Total</td>'+cells(arr)+'</tr>';T.push([bl,'Total'].concat(arr,[arr.reduce((x,y)=>x+y,0)]).join('\t'))}});
+  const sumV=f=>wks.map((w,j)=>Object.keys(allV).filter(f).reduce((x,v)=>x+allV[v][j],0));
+  GRUPOS.concat([['TOTAL',()=>true]]).forEach(([n,f])=>{const arr=sumV(f);h+='<tr class="tg"><td></td><td>'+n+'</td>'+cells(arr)+'</tr>';T.push(['',n].concat(arr,[arr.reduce((x,y)=>x+y,0)]).join('\t'))});
+  $('tRes').innerHTML=h+'</tbody>';resTSV=T.join('\n');
+}
+$('bCopyRes').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(resTSV);$('msgRes').textContent='Copiado. Péguelo en Excel.'}catch(e){$('msgRes').textContent='No se pudo copiar en este navegador.'}});
 function niceMax(v){if(v<=0)return 10;const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
 let vDraw=()=>{};
 const vRO=new ResizeObserver(()=>vDraw());vRO.observe($('vFig'));
