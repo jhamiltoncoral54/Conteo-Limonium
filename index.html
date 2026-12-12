@@ -60,7 +60,8 @@ button:hover{filter:brightness(1.08)}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px}
 .cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px}
-.ci{display:grid;grid-template-columns:minmax(0,1fr) 44px 5em 44px;gap:6px;align-items:center;padding:6px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.sc{display:grid;gap:6px;grid-template-rows:1fr auto}
+.ci{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;padding:6px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
 .ci span{font-weight:600;font-size:15px}
 .ci button{padding:0;font-size:22px;line-height:1}
 .ci input{text-align:center;padding:6px 4px;font-variant-numeric:tabular-nums}
@@ -128,7 +129,6 @@ footer{font-size:13px;color:var(--mute)}
     <p class="note" style="margin:0 0 12px">Registre los tallos contados en cada punto. Se usan la variedad, la fecha y la base de cálculo de arriba.</p>
     <form class="form" id="fConteo">
       <label class="f">Bloque<select id="cBloque"></select></label>
-      <div class="cnt" id="cnt" style="grid-column:1/-1"></div>
       <button class="pri" type="submit">Registrar bloque</button>
     </form>
     <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th>Bloque</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Tallos</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -178,7 +178,7 @@ const lunes=d=>addD(d,-((d.getDay()+6)%7));
 const lunesISO=(y,w)=>addD(lunes(new Date(y,0,4)),(w-1)*7);
 
 let st={v:'spl11',p:0,base:'d',fecha:ymd(new Date())};
-let rows=[],hist=[];
+let rows=[],hist=[],cnt=[0,0,0,0,0,0];
 try{const s=JSON.parse(localStorage.getItem('lmz-st')||'null');if(s&&VAR[s.v])st={...st,bl:BLOQUES.includes(s.bl)?s.bl:BLOQUES[0],v:s.v,base:s.base==='w'?'w':'d',p:+s.p||0};rows=JSON.parse(localStorage.getItem('lmz-rows2')||'[]');if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}
 const save=()=>{try{localStorage.setItem('lmz-st',JSON.stringify(st));localStorage.setItem('lmz-rows2',JSON.stringify(rows))}catch(e){}};
 
@@ -201,7 +201,7 @@ function renderTop(){
   $('fecha').value=st.fecha;
   $('sem').value=isoW(parse(st.fecha)).w;
   $('bDias').setAttribute('aria-pressed',st.base==='d');$('bSem').setAttribute('aria-pressed',st.base==='w');
-  $('stages').innerHTML=PUNTOS.map((n,i)=>'<button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button>').join('');
+  $('stages').innerHTML=PUNTOS.map((n,i)=>'<div class="sc"><button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button><div class="ci"><button type="button" data-d="-1" data-i="'+i+'" aria-label="Restar '+n+'">−</button><input type="number" min="0" step="1" inputmode="numeric" value="'+cnt[i]+'" id="c'+i+'" data-c="'+i+'" aria-label="Tallos '+n+'"><button type="button" data-d="1" data-i="'+i+'" aria-label="Sumar '+n+'">+</button></div></div>').join('');
   {const cur=$('cBloque').value||st.bl||BLOQUES[0];$('cBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===cur?' selected':'')+'>'+b+'</option>').join('')}
   const max=Math.max(...V.d),dd=dias(st.v,st.p,st.base),left=(1-dd/max)*100;
   let rail='<div class="bar"></div><div class="rem" style="left:'+left+'%;width:'+(100-left)+'%"></div>';
@@ -241,10 +241,9 @@ $('fecha').addEventListener('change',e=>{if(e.target.value){st.fecha=e.target.va
 $('sem').addEventListener('change',e=>{const w=parseInt(e.target.value,10),y=isoW(parse(st.fecha)).y,d=lunesISO(y,w||1);if(w>=1&&w<=53&&isoW(d).w===w){st.fecha=ymd(d);$('msg').textContent='';render()}else{e.target.value=isoW(parse(st.fecha)).w;$('msg').textContent='Semana no válida para '+y+'.'}});
 $('bDias').addEventListener('click',()=>{st.base='d';render()});
 $('bSem').addEventListener('click',()=>{st.base='w';render()});
-$('stages').addEventListener('click',e=>{const b=e.target.closest('.st');if(b){st.p=+b.dataset.i;render()}});
-$('cnt').innerHTML=PUNTOS.map((n,i)=>'<div class="ci"><span>'+n+'</span><button type="button" data-d="-1" data-i="'+i+'" aria-label="Restar '+n+'">−</button><input type="number" min="0" step="1" inputmode="numeric" value="0" id="c'+i+'" aria-label="Tallos '+n+'"><button type="button" data-d="1" data-i="'+i+'" aria-label="Sumar '+n+'">+</button></div>').join('');
-$('cnt').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const inp=$('c'+b.dataset.i);inp.value=Math.max(0,(parseInt(inp.value,10)||0)+(+b.dataset.d))});
-$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const add=PUNTOS.map((n,i)=>({i,t:parseInt($('c'+i).value,10)||0})).filter(x=>x.t>0);if(!add.length){$('msg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));add.forEach(x=>rows.push({bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base}));PUNTOS.forEach((n,i)=>$('c'+i).value=0);$('msg').textContent='Registrado '+bl+'.';render()});
+$('stages').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d){const i=+d.dataset.i;cnt[i]=Math.max(0,cnt[i]+(+d.dataset.d));$('c'+i).value=cnt[i];return}const b=e.target.closest('.st');if(b){st.p=+b.dataset.i;render()}});
+$('stages').addEventListener('input',e=>{const c=e.target.dataset.c;if(c!=null)cnt[+c]=Math.max(0,parseInt(e.target.value,10)||0)});
+$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const add=PUNTOS.map((n,i)=>({i,t:cnt[i]})).filter(x=>x.t>0);if(!add.length){$('msg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));add.forEach(x=>rows.push({bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base}));cnt=cnt.map(()=>0);$('msg').textContent='Registrado '+bl+'.';render()});
 $('tConteo').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){hist.push(JSON.stringify(rows));rows.splice(+b.dataset.del,1);render()}});
 $('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
 $('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
