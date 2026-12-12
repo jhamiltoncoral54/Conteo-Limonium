@@ -59,6 +59,11 @@ button:hover{filter:brightness(1.08)}
 .wk{font:700 34px/1.1 Fraunces,Georgia,serif;color:var(--lav)}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px}
+.cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) 44px 5em 44px;gap:6px;align-items:center;padding:6px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.ci span{font-weight:600;font-size:15px}
+.ci button{padding:0;font-size:22px;line-height:1}
+.ci input{text-align:center;padding:6px 4px;font-variant-numeric:tabular-nums}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end;margin-bottom:12px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -123,9 +128,8 @@ footer{font-size:13px;color:var(--mute)}
     <p class="note" style="margin:0 0 12px">Registre los tallos contados en cada punto. Se usan la variedad, la fecha y la base de cálculo de arriba.</p>
     <form class="form" id="fConteo">
       <label class="f">Bloque<select id="cBloque"></select></label>
-      <label class="f">Punto<select id="cPunto"></select></label>
-      <label class="f">Tallos<input id="cTallos" type="number" min="1" step="1" inputmode="numeric" value="100"></label>
-      <button class="pri" type="submit">Agregar</button>
+      <div class="cnt" id="cnt" style="grid-column:1/-1"></div>
+      <button class="pri" type="submit">Registrar bloque</button>
     </form>
     <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th>Bloque</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Tallos</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
     <div class="tools">
@@ -199,7 +203,6 @@ function renderTop(){
   $('bDias').setAttribute('aria-pressed',st.base==='d');$('bSem').setAttribute('aria-pressed',st.base==='w');
   $('stages').innerHTML=PUNTOS.map((n,i)=>'<button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button>').join('');
   {const cur=$('cBloque').value||st.bl||BLOQUES[0];$('cBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===cur?' selected':'')+'>'+b+'</option>').join('')}
-  $('cPunto').innerHTML=PUNTOS.map((n,i)=>'<option value="'+i+'"'+(i===st.p?' selected':'')+'>'+n+'</option>').join('');
   const max=Math.max(...V.d),dd=dias(st.v,st.p,st.base),left=(1-dd/max)*100;
   let rail='<div class="bar"></div><div class="rem" style="left:'+left+'%;width:'+(100-left)+'%"></div>';
   for(let w=0;w<=Math.ceil(max/7);w+=1){const x=(1-(w*7)/max)*100;if(x<0)break;rail+='<span class="tick" style="left:'+x+'%">'+(w===0?'Corte':w+' sem')+'</span>'}
@@ -239,7 +242,9 @@ $('sem').addEventListener('change',e=>{const w=parseInt(e.target.value,10),y=iso
 $('bDias').addEventListener('click',()=>{st.base='d';render()});
 $('bSem').addEventListener('click',()=>{st.base='w';render()});
 $('stages').addEventListener('click',e=>{const b=e.target.closest('.st');if(b){st.p=+b.dataset.i;render()}});
-$('fConteo').addEventListener('submit',e=>{e.preventDefault();const t=parseInt($('cTallos').value,10);const bl=$('cBloque').value;st.bl=bl;if(!(t>0)){$('msg').textContent='Escriba un número de tallos mayor que cero.';return}hist.push(JSON.stringify(rows));rows.push({bl,v:st.v,f:st.fecha,p:+$('cPunto').value,t,b:st.base});$('msg').textContent='';render()});
+$('cnt').innerHTML=PUNTOS.map((n,i)=>'<div class="ci"><span>'+n+'</span><button type="button" data-d="-1" data-i="'+i+'" aria-label="Restar '+n+'">−</button><input type="number" min="0" step="1" inputmode="numeric" value="0" id="c'+i+'" aria-label="Tallos '+n+'"><button type="button" data-d="1" data-i="'+i+'" aria-label="Sumar '+n+'">+</button></div>').join('');
+$('cnt').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const inp=$('c'+b.dataset.i);inp.value=Math.max(0,(parseInt(inp.value,10)||0)+(+b.dataset.d))});
+$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const add=PUNTOS.map((n,i)=>({i,t:parseInt($('c'+i).value,10)||0})).filter(x=>x.t>0);if(!add.length){$('msg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));add.forEach(x=>rows.push({bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base}));PUNTOS.forEach((n,i)=>$('c'+i).value=0);$('msg').textContent='Registrado '+bl+'.';render()});
 $('tConteo').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){hist.push(JSON.stringify(rows));rows.splice(+b.dataset.del,1);render()}});
 $('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
 $('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
