@@ -32,6 +32,6 @@ Por defecto la fecha de corte se calcula con los días; hay un botón para usar 
 python scripts/convertir_siembra.py "Siembra Actual.xlsx"
 ```
 
-Cada grupo de camas (columna `Piloto/homogenea`, p. ej. `1` y `1P`) tiene una cama piloto. El conteo de la piloto se extrapola al grupo:
-`tallos estimados = tallos contados × plantas del grupo / plantas de la cama piloto` (normalmente ×5).
+Cada nave tiene 2 camas piloto (columna `Piloto`), donde se muestrean las plantas. Por cada punto fenológico se suman los tallos de las plantas muestreadas y se extrapolan a la nave:
+`tallos estimados = tallos contados ÷ plantas muestreadas (10 por defecto) × plantas de la nave`.
 Sin `datos/siembra.js` la app funciona con la lista fija de bloques y sin extrapolación.
