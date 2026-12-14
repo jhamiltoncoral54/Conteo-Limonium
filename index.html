@@ -197,6 +197,7 @@ const BLOQUES=PIL.length?[...new Set(PIL.map(p=>'Bl '+p.bl))]:[14,16,18,20,22,32
 const VMAP={'Splendid Blue':'spl11','Misty Blue':'mb','Misty White':'mw'};
 const pilKey=p=>p.bl+'-'+p.nv+'-'+p.cm;
 const pilOf=k=>PIL.find(p=>pilKey(p)===k);
+const ORD=[0,2,1,3,5,4];
 const PUNTOS=['Punto mini','Punto medio','Punto pequeño','Punto espiga','Rayando color','Punto café'];
 const VAR={
   spl11:{n:'Splendid (tarjeta 1.1)',d:[60,58,52,45,36,20],w:[8,7.7,7,6,5,2.6]},
@@ -243,7 +244,7 @@ function renderTop(){
   $('fecha').value=st.fecha;
   $('sem').value=isoW(parse(st.fecha)).w;
   $('bDias').setAttribute('aria-pressed',st.base==='d');$('bSem').setAttribute('aria-pressed',st.base==='w');
-  $('stages').innerHTML=PUNTOS.map((n,i)=>'<div class="sc"><button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button><div class="ci"><button type="button" data-d="-1" data-i="'+i+'" aria-label="Restar '+n+'">−</button><input type="number" min="0" step="1" inputmode="numeric" value="'+cnt[i]+'" id="c'+i+'" data-c="'+i+'" aria-label="Tallos '+n+'"><button type="button" data-d="1" data-i="'+i+'" aria-label="Sumar '+n+'">+</button></div></div>').join('');
+  $('stages').innerHTML=ORD.map(i=>[PUNTOS[i],i]).map(([n,i])=>'<div class="sc"><button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button><div class="ci"><button type="button" data-d="-1" data-i="'+i+'" aria-label="Restar '+n+'">−</button><input type="number" min="0" step="1" inputmode="numeric" value="'+cnt[i]+'" id="c'+i+'" data-c="'+i+'" aria-label="Tallos '+n+'"><button type="button" data-d="1" data-i="'+i+'" aria-label="Sumar '+n+'">+</button></div></div>').join('');
   {const cur=$('cBloque').value||st.bl||BLOQUES[0];$('cBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===cur?' selected':'')+'>'+b+'</option>').join('');renderPil()}
   const max=Math.max(...V.d),dd=dias(st.v,st.p,st.base),left=(1-dd/max)*100;
   let rail='<div class="bar"></div><div class="rem" style="left:'+left+'%;width:'+(100-left)+'%"></div>';
@@ -274,7 +275,7 @@ function usePil(){if(!pilOf(st.pil)){const ls=PIL.filter(p=>'Bl '+p.bl===(st.bl|
 
 function renderRef(){
   const ks=Object.keys(VAR);
-  $('tRef').innerHTML='<thead><tr><th>Punto</th>'+ks.map(k=>'<th class="n">'+VAR[k].n+'</th>').join('')+'</tr></thead><tbody>'+PUNTOS.map((n,i)=>'<tr><td>'+n+'</td>'+ks.map(k=>'<td class="n'+(k===st.v&&i===st.p?' hi':'')+'">'+VAR[k].d[i]+' d · '+fmtN(VAR[k].w[i])+' sem</td>').join('')+'</tr>').join('')+'</tbody>';
+  $('tRef').innerHTML='<thead><tr><th>Punto</th>'+ks.map(k=>'<th class="n">'+VAR[k].n+'</th>').join('')+'</tr></thead><tbody>'+ORD.map(i=>[PUNTOS[i],i]).map(([n,i])=>'<tr><td>'+n+'</td>'+ks.map(k=>'<td class="n'+(k===st.v&&i===st.p?' hi':'')+'">'+VAR[k].d[i]+' d · '+fmtN(VAR[k].w[i])+' sem</td>').join('')+'</tr>').join('')+'</tbody>';
 }
 
 function est(r){return Math.round(r.t*(r.fac||1))}
