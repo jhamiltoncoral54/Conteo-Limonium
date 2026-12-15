@@ -49,7 +49,7 @@ button:hover{filter:brightness(1.08)}
 .rail .bar{position:absolute;top:13px;left:0;right:0;height:4px;background:var(--line);border-radius:4px}
 .rail .rem{position:absolute;top:11px;height:8px;background:var(--cut);border-radius:8px;transition:left .35s ease,width .35s ease}
 .rail .tick{position:absolute;top:2px;font-size:13px;color:var(--mute);transform:translateX(-50%);white-space:nowrap;top:20px}
-.res{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:stretch}
+.res{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:18px;align-items:stretch}
 .big{background:var(--card);border-radius:16px;padding:18px 20px;border:1.5px solid var(--line)}
 .num{font:700 clamp(56px,9vw,92px)/1 Fraunces,Georgia,serif;color:var(--cut);letter-spacing:-.03em}
 .num span{font-size:.36em;color:var(--ink);letter-spacing:0;margin-left:6px}
@@ -154,7 +154,7 @@ header .sub{display:none}
   <div class="regbar"><button class="pri" type="submit" form="fConteo" id="bReg">Registrar conteo</button></div>
   <div class="rail" id="rail" aria-hidden="true"></div>
   <div class="res">
-    <div class="big">
+    <div class="big" hidden>
       <div style="font-weight:600;color:var(--mute)" id="rLbl">Faltan para el corte</div>
       <div class="num" id="rSem">8<span>semanas</span></div>
       <div id="rDias" style="font-weight:600"></div>
@@ -209,7 +209,7 @@ header .sub{display:none}
     <label class="f">Hasta (año semana)<input type="text" id="rW2" inputmode="numeric" maxlength="6" placeholder="202705" style="width:9em"></label>
     <button type="button" id="rClr">Usar ventana</button>
   </div>
-  <p class="note" id="rNote" style="margin:0 0 8px"></p>
+  <p class="note" id="fNote" style="margin:0 0 8px"></p>
   <div class="scroll"><table class="res2" id="tRes"></table></div>
   <div class="tools"><button type="button" id="bCopyRes">Copiar resumen para Excel</button><span id="msgRes" class="note" style="margin:auto 0" role="status"></span></div>
   <p class="note">Eje X: días de la ventana agrupados por semana ISO. Eje Y: tallos estimados que llegan a punto de corte ese día (conteo de camas piloto extrapolado).</p>
@@ -348,8 +348,8 @@ function renderVentana(){
   vDraw();
   {const pw=v=>{const m=/^(\d{4})(\d{2})$/.exec(String(v).trim());if(!m)return null;const y=+m[1],w=+m[2],d=lunesISO(y,w);return w>=1&&isoW(d).w===w&&isoW(d).y===y?d:null};
    const t1=$('rW1').value.trim(),t2=$('rW2').value.trim(),ra=pw(t1),rb0=pw(t2);
-   if(ra&&rb0&&ra<=rb0){const rb=addD(rb0,6);$('rNote').textContent='Mostrando '+t1+' a '+t2+' ('+fCorta(ra)+' al '+fCorta(rb)+').';renderRes(ra,rb)}
-   else{$('rNote').textContent=(t1||t2)?'Escriba año y semana con 6 dígitos (por ejemplo 202652 a 202705), con desde menor o igual que hasta. Mostrando la ventana.':'Mostrando las semanas de la ventana. Escriba desde y hasta (por ejemplo 202652 a 202705) para filtrar.';renderRes(a,b)}}
+   if(ra&&rb0&&ra<=rb0){const rb=addD(rb0,6);$('fNote').textContent='Mostrando '+t1+' a '+t2+' ('+fCorta(ra)+' al '+fCorta(rb)+').';renderRes(ra,rb)}
+   else{$('fNote').textContent=(t1||t2)?'Escriba año y semana con 6 dígitos (por ejemplo 202652 a 202705), con desde menor o igual que hasta. Mostrando la ventana.':'';renderRes(a,b)}}
 }
 $('rW1').addEventListener('change',renderVentana);$('rW2').addEventListener('change',renderVentana);
 $('rClr').addEventListener('click',()=>{$('rW1').value='';$('rW2').value='';renderVentana()});
