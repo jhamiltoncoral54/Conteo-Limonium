@@ -35,3 +35,10 @@ python scripts/convertir_siembra.py "Siembra Actual.xlsx"
 Cada nave tiene 2 camas piloto (columna `Piloto`), donde se muestrean las plantas. Por cada punto fenológico se suman los tallos de las plantas muestreadas y se extrapolan a la nave:
 `tallos estimados = tallos contados ÷ plantas muestreadas (10 por defecto) × plantas de la nave`.
 Sin `datos/siembra.js` la app funciona con la lista fija de bloques y sin extrapolación.
+
+## Operario y base central (Vercel)
+
+- `https://conteo-limonium.vercel.app/` → vista del operario: pestañas **Conteo** y **Falta por contar**.
+- `https://conteo-limonium.vercel.app/central` → base central con toda la información (PIN).
+- Los conteos se guardan en `api/conteos.js` (función de Vercel) sobre Upstash Redis / Vercel KV. Variables: `KV_REST_API_URL`, `KV_REST_API_TOKEN`.
+- La central se actualiza cada 15 s. Si el celular no tiene señal, los registros quedan en cola y se envían después.

@@ -71,7 +71,7 @@ button:hover{filter:brightness(1.08)}
 .tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
 .tabs a{color:inherit;text-decoration:none;font-weight:600;padding:8px 16px;border-radius:999px;border:1.5px solid currentColor;min-height:40px;display:inline-flex;align-items:center;opacity:.8}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--lav);border-color:var(--bg);opacity:1}
-body[data-mode=central] #opTabs,body[data-mode=central] #lockBand,body[data-mode=central] #pendSec{display:none!important}
+body[data-mode=central] #opTabs,body[data-mode=central][data-pin=open] #lockBand,body[data-mode=central] #pendSec{display:none!important}
 body[data-mode=op] #regSec,body[data-mode=op] #lockBand,body[data-mode=op] .priv,body[data-mode=op] footer{display:none!important}
 body[data-mode=op][data-tab=pendientes] .track{display:none!important}
 body[data-mode=op]:not([data-tab=pendientes]) #pendSec{display:none!important}
@@ -167,7 +167,8 @@ header .sub{display:none}
   <p class="note" id="pilInfo" style="margin:0 0 6px;color:var(--ink)"></p>
   <p class="note" style="margin:0 0 14px">Sume los tallos con − y + debajo de cada punto y toque Registrar bloque. Toque la imagen para ver las semanas a corte.</p>
   <div class="stages" id="stages" role="group" aria-label="Punto fenológico"></div>
-  <div class="regbar"><button class="pri" type="submit" form="fConteo" id="bReg">Registrar conteo</button></div>
+  <div class="regbar"><span id="opMsg" class="note" role="status" style="margin:auto 10px auto 0"></span><button class="pri" type="submit" form="fConteo" id="bReg">Registrar conteo</button></div>
+  <p class="note" id="syncMsg" style="margin:6px 0 0"></p>
   <div class="rail" id="rail" aria-hidden="true"></div>
   <div class="res" hidden>
     <div class="big" hidden>
@@ -294,7 +295,7 @@ const lunesISO=(y,w)=>addD(lunes(new Date(y,0,4)),(w-1)*7);
 let st={v:'spl11',p:0,base:'d',fecha:ymd(new Date())};
 let rows=[],hist=[],cnt=[0,0,0,0,0,0];
 try{const s=JSON.parse(localStorage.getItem('lmz-st')||'null');if(s&&VAR[s.v])st={...st,bl:BLOQUES.includes(s.bl)?s.bl:BLOQUES[0],v:s.v,pil:s.pil||'',base:s.base==='w'?'w':'d',p:+s.p||0};rows=JSON.parse(localStorage.getItem('lmz-rows4')||'[]');if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}
-const save=()=>{try{localStorage.setItem('lmz-st',JSON.stringify(st));localStorage.setItem('lmz-rows4',JSON.stringify(rows))}catch(e){}};
+const save=()=>{try{localStorage.setItem('lmz-st',JSON.stringify(st));if(!(typeof SRV!=='undefined'&&SRV))localStorage.setItem('lmz-rows4',JSON.stringify(rows))}catch(e){}};
 
 function dias(v,p,base){const V=VAR[v];return base==='w'?Math.round(V.w[p]*7):V.d[p]}
 function semanas(v,p,base){const V=VAR[v];return base==='w'?V.w[p]:V.d[p]/7}
@@ -410,13 +411,24 @@ function renderRes(a,b){
 }
 $('bCopyRes').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(resTSV);$('msgRes').textContent='Copiado. Péguelo en Excel.'}catch(e){$('msgRes').textContent='No se pudo copiar en este navegador.'}});
 const PIN='2027';
-function setLock(open){document.querySelectorAll('.priv').forEach(e=>e.hidden=!open);$('bLock').hidden=!open;$('pin').value='';$('pinMsg').textContent=open?'Información visible.':'';try{sessionStorage.setItem('lmz-pin',open?'1':'')}catch(e){}if(open)renderVentana()}
+function setLock(open){document.body.dataset.pin=open?'open':'closed';document.querySelectorAll('.priv').forEach(e=>e.hidden=!open);$('bLock').hidden=!open;$('pin').value='';$('pinMsg').textContent=open?'Información visible.':'';try{sessionStorage.setItem('lmz-pin',open?'1':'')}catch(e){}if(open)renderVentana()}
 $('fPin').addEventListener('submit',e=>{e.preventDefault();if($('pin').value.trim()===PIN)setLock(true);else{$('pinMsg').textContent='PIN incorrecto.';$('pin').value=''}});
 $('bLock').addEventListener('click',()=>setLock(false));
 try{if(sessionStorage.getItem('lmz-pin')==='1')setTimeout(()=>setLock(true),0)}catch(e){}
-const OP=/vercel\.app$/i.test(location.hostname)||/operario/.test(location.search);
+const VER=/vercel\.app$/i.test(location.hostname)||/servidor/.test(location.search);
+const CEN=/central/.test(location.pathname);
+const OP=(VER&&!CEN)||/operario/.test(location.search);
+const SRV=VER,API='/api/conteos';
+let queue=[];try{queue=JSON.parse(localStorage.getItem('lmz-q')||'[]')}catch(e){}
+let srvRows=[],lastSync=null,srvErr='';
+const saveQ=()=>{try{localStorage.setItem('lmz-q',JSON.stringify(queue))}catch(e){}};
+function mergeRows(){const ids=new Set(srvRows.map(r=>r.id));rows=srvRows.concat(queue.filter(r=>!ids.has(r.id))).sort((a,b)=>(a.ts||0)-(b.ts||0))}
+function syncText(){const t=lastSync?('Base central actualizada '+pad(lastSync.getHours())+':'+pad(lastSync.getMinutes())):'Conectando con la base central…';$('syncMsg').textContent=(srvErr?'Sin conexión con la base central ('+srvErr+'). ':t+'. ')+(queue.length?queue.length+' registro(s) guardados en el celular, se enviarán al haber señal.':'')}
+async function flush(){if(!queue.length)return;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:queue})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);queue=[];saveQ();srvErr=''}catch(e){srvErr=String(e.message||e)}}
+async function pull(){await flush();try{const r=await fetch(API,{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);srvRows=Array.isArray(j.rows)?j.rows:[];lastSync=new Date();srvErr=queue.length?srvErr:''}catch(e){srvErr=String(e.message||e)}mergeRows();render();syncText()}
+if(SRV){$('bUndo').hidden=true;$('bClear').hidden=true;mergeRows();setTimeout(pull,0);setInterval(pull,15000)}
 document.body.dataset.mode=OP?'op':'central';
-function route(){const t=OP&&location.hash==='#pendientes'?'pendientes':'conteo';document.body.dataset.tab=t;$('tabC').setAttribute('aria-current',t==='conteo'?'page':'false');$('tabP').setAttribute('aria-current',t==='pendientes'?'page':'false');if(t==='pendientes')renderPend();if(!OP){setLock(true);renderVentana()}}
+function route(){const t=OP&&location.hash==='#pendientes'?'pendientes':'conteo';document.body.dataset.tab=t;$('tabC').setAttribute('aria-current',t==='conteo'?'page':'false');$('tabP').setAttribute('aria-current',t==='pendientes'?'page':'false');if(t==='pendientes')renderPend();if(!OP){if(!VER)setLock(true);renderVentana()}}
 function renderPend(){
   const bl=st.bl||BLOQUES[0];$('pBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===bl?' selected':'')+'>'+b+'</option>').join('');
   const w0=isoW(parse(st.fecha)),key=w0.y*100+w0.w;
@@ -448,8 +460,8 @@ $('stages').addEventListener('input',e=>{const c=e.target.dataset.c;if(c!=null)c
 $('cBloque').addEventListener('change',()=>{st.bl=$('cBloque').value;st.pil='';renderPil();usePil();render()});
 $('cMues').addEventListener('input',()=>renderPil());
 $('cPil').addEventListener('change',e=>{st.pil=e.target.value;usePil();render()});
-$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const P=pilOf(st.pil);const add=PUNTOS.map((n,i)=>({i,t:cnt[i]})).filter(x=>x.t>0);if(!add.length){$('msg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));add.forEach(x=>rows.push(Object.assign({bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base},P?{nv:P.nv,cm:P.cm,vr:P.vr,pl:P.pl,ld:P.ld,ms:Math.max(1,parseInt($('cMues').value,10)||10),np:P.gp,fac:P.gp/Math.max(1,parseInt($('cMues').value,10)||10),gc:P.gc}:{})));cnt=cnt.map(()=>0);$('msg').textContent='Registrado '+bl+(P?' cama '+P.cm:'')+'.';render()});
-$('tConteo').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){hist.push(JSON.stringify(rows));rows.splice(+b.dataset.del,1);render()}});
+$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const P=pilOf(st.pil);const add=PUNTOS.map((n,i)=>({i,t:cnt[i]})).filter(x=>x.t>0);if(!add.length){$('msg').textContent=$('opMsg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));const nw=[];add.forEach(x=>nw.push(Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),ts:Date.now(),bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base},P?{nv:P.nv,cm:P.cm,vr:P.vr,pl:P.pl,ld:P.ld,ms:Math.max(1,parseInt($('cMues').value,10)||10),np:P.gp,fac:P.gp/Math.max(1,parseInt($('cMues').value,10)||10),gc:P.gc}:{})));if(SRV){queue=queue.concat(nw);saveQ();mergeRows();pull()}else rows=rows.concat(nw);cnt=cnt.map(()=>0);$('msg').textContent=$('opMsg').textContent='Registrado '+bl+(P?' cama '+P.cm:'')+'.';render()});
+$('tConteo').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){const r=rows[+b.dataset.del];if(SRV&&r&&r.id){queue=queue.filter(q=>q.id!==r.id);saveQ();fetch(API+'?id='+encodeURIComponent(r.id),{method:'DELETE'}).finally(pull);return}hist.push(JSON.stringify(rows));rows.splice(+b.dataset.del,1);render()}});
 $('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
 $('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
 $('bCopy').addEventListener('click',async()=>{const h=['Bloque','Nave','Camas piloto','Plantas representadas','Plantas muestreadas','Factor','Plantas cama piloto','Variedad','Fecha conteo','Semana conteo','Punto','Tallos contados','Tallos/planta','Tallos cama piloto','Tallos lado (estimados)','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,r.nv||'',r.cm||'',r.np||'',r.ms||'',(r.fac||1).toFixed(2).replace('.',','),r.pl||'',r.vr||VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,r.ms?(r.t/r.ms).toFixed(2).replace('.',','):'',r.pl?Math.round(r.t/r.ms*r.pl):'',est(r),dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
