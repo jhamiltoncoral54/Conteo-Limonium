@@ -65,6 +65,7 @@ button:hover{filter:brightness(1.08)}
 .ci span{font-weight:600;font-size:15px}
 .ci button{padding:0;font-size:22px;line-height:1}
 .ci input{text-align:center;padding:6px 4px;font-variant-numeric:tabular-nums}
+.regbar{position:sticky;bottom:8px;z-index:5;margin-top:10px;display:flex;justify-content:flex-end}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end;margin-bottom:12px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -97,6 +98,32 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}
 footer{font-size:13px;color:var(--mute)}
 @media(max-width:900px){.stages{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.res{grid-template-columns:minmax(0,1fr)}.st{grid-template-rows:80px auto}.st svg{height:80px}.rail .tick:nth-child(odd){display:none}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
+@media(max-width:600px){
+.band{padding-left:12px;padding-right:12px}
+h1{font-size:28px}
+h2{font-size:20px}
+header .sub{display:none}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.controls label.f,.controls>div{width:100%}
+.controls input,.controls select{width:100%!important}
+.seg{display:flex}.seg button{flex:1}
+.stages{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st{padding:8px;grid-template-rows:70px auto}.st svg{height:70px}
+.ci{grid-template-columns:40px minmax(0,1fr) 40px;gap:4px;padding:4px}
+.ci button{min-height:44px}
+.ci input{font-size:18px;font-weight:700;padding:6px 2px}
+.form{grid-template-columns:minmax(0,1fr)}
+#lPil{grid-column:auto!important}
+#bReg{position:sticky;bottom:8px;z-index:5;width:100%;min-height:52px;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.res{gap:10px}.big{padding:14px}
+.num{font-size:56px}
+.wk{font-size:26px}
+.vsum{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vsum b{font-size:20px}
+.fig{min-height:260px}
+.tools button{flex:1 1 auto}
+.rail{display:none}
+}
 @media(prefers-reduced-motion:reduce){.rail .rem{transition:none}}
 </style>
 </head>
@@ -120,11 +147,11 @@ footer{font-size:13px;color:var(--mute)}
     <label class="f">Bloque<select id="cBloque"></select></label>
     <label class="f" id="lPil" style="grid-column:span 2">Nave y cama piloto<select id="cPil"></select></label>
     <label class="f">Plantas muestreadas<input type="number" id="cMues" min="1" step="1" inputmode="numeric" value="10"></label>
-    <button class="pri" type="submit">Registrar bloque</button>
   </form>
   <p class="note" id="pilInfo" style="margin:0 0 6px;color:var(--ink)"></p>
   <p class="note" style="margin:0 0 14px">Sume los tallos con − y + debajo de cada punto y toque Registrar bloque. Toque la imagen para ver las semanas a corte.</p>
   <div class="stages" id="stages" role="group" aria-label="Punto fenológico"></div>
+  <div class="regbar"><button class="pri" type="submit" form="fConteo" id="bReg">Registrar conteo</button></div>
   <div class="rail" id="rail" aria-hidden="true"></div>
   <div class="res">
     <div class="big">
