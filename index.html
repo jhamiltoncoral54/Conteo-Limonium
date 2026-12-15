@@ -18,6 +18,7 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.grid2:has(>.priv[hidden]){grid-template-columns:minmax(0,1fr)}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
@@ -66,6 +67,7 @@ button:hover{filter:brightness(1.08)}
 .ci span{font-weight:600;font-size:15px}
 .ci button{padding:0;font-size:22px;line-height:1}
 .ci input{text-align:center;padding:6px 4px;font-variant-numeric:tabular-nums}
+.pinbox{display:grid;gap:10px;max-width:520px;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--lavbg)}
 .regbar{position:sticky;bottom:8px;z-index:5;margin-top:10px;display:flex;justify-content:flex-end}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end;margin-bottom:12px}
 .scroll{overflow-x:auto}
@@ -179,9 +181,6 @@ header .sub{display:none}
     <details id="dReg" class="det"><summary id="sReg">Ver detalle de registros</summary>
     <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th>Bloque</th><th>Nave</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Contados</th><th class="n">Tallos/planta</th><th class="n">Cama piloto</th><th class="n">Lado (5 camas)</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
     </details>
-    <h2 style="margin-top:22px;font-size:20px">Total por nave</h2>
-    <p class="note" style="margin:0 0 8px">Suma de los dos lados (cama piloto A + B) por punto fenológico.</p>
-    <div class="scroll"><table class="stack" id="tNave"></table></div>
     <div class="tools">
       <button type="button" id="bCopy">Copiar para Excel</button>
       <button type="button" id="bUndo">Deshacer</button>
@@ -189,14 +188,29 @@ header .sub{display:none}
       <span id="msg" class="note" style="margin:auto 0" role="status"></span>
     </div>
   </div>
-  <div>
+  <div class="priv" hidden>
     <h2>Tallos estimados por semana de corte</h2>
     <p class="note" style="margin:0 0 8px">Tallos contados ÷ plantas muestreadas × plantas de la nave (plano de siembra).</p>
     <div class="proj" id="proj"></div>
   </div>
 </div></section>
 
-<section class="band" id="ventana"><div class="wrap">
+<section class="band" id="lockBand"><div class="wrap">
+  <form id="fPin" class="pinbox">
+    <h2 style="margin:0">Información de pronóstico</h2>
+    <p class="note" style="margin:0">Total por nave, curva de la ventana, resumen por semana y tabla de puntos. Ingrese el PIN para verla.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="password" id="pin" inputmode="numeric" autocomplete="off" placeholder="PIN" style="width:9em"><button class="pri" type="submit">Ver</button><button type="button" id="bLock" hidden>Ocultar</button></div>
+    <span id="pinMsg" class="note" role="status"></span>
+  </form>
+</div></section>
+
+<section class="band priv" hidden><div class="wrap">
+    <h2 style="margin-top:22px;font-size:20px">Total por nave</h2>
+    <p class="note" style="margin:0 0 8px">Suma de los dos lados (cama piloto A + B) por punto fenológico.</p>
+    <div class="scroll"><table class="stack" id="tNave"></table></div>
+</div></section>
+
+<section class="band priv" id="ventana" hidden><div class="wrap">
   <h2 id="vTit">Ventana San Valentín</h2>
   <div class="controls" style="margin:0 0 12px">
     <label class="f">Desde<input type="date" id="v1" value="2027-01-10"></label>
@@ -216,12 +230,12 @@ header .sub{display:none}
   <p class="note">Eje X: días de la ventana agrupados por semana ISO. Eje Y: tallos estimados que llegan a punto de corte ese día (conteo de camas piloto extrapolado).</p>
 </div></section>
 
-<section class="band" style="background:var(--greenbg)"><div class="wrap">
+<section class="band priv" style="background:var(--greenbg)" hidden><div class="wrap">
   <h2>Tabla de puntos fenológicos</h2>
   <div class="scroll"><table class="ref" id="tRef"></table></div>
   <p class="note">Fuentes: “Tarjeta Puntos fenológicos limonium variedad Splendid 1.1” (versión vigente para Splendid) y “Fenología Limonium.xlsx” (Splendid versión anterior, Misty Blue y Misty White), Flores Ubaté S.A.S. Los días y las semanas de cada tarjeta no siempre coinciden (por ejemplo 58 días son 8,3 semanas, no 7,7); por eso puede elegir arriba si calcula con los días o con las semanas de la tarjeta.</p>
 </div></section>
-<footer class="band"><div class="wrap">Semanas numeradas según ISO (lunes a domingo). Los registros del conteo se guardan solo en este navegador.</div></footer>
+<footer class="band priv" hidden><div class="wrap">Semanas numeradas según ISO (lunes a domingo). Los registros del conteo se guardan solo en este navegador.</div></footer>
 
 <script src="datos/siembra.js"></script>
 <script>
@@ -373,6 +387,11 @@ function renderRes(a,b){
   $('tRes').innerHTML=h+'</tbody>';resTSV=T.join('\n');
 }
 $('bCopyRes').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(resTSV);$('msgRes').textContent='Copiado. Péguelo en Excel.'}catch(e){$('msgRes').textContent='No se pudo copiar en este navegador.'}});
+const PIN='2027';
+function setLock(open){document.querySelectorAll('.priv').forEach(e=>e.hidden=!open);$('bLock').hidden=!open;$('pin').value='';$('pinMsg').textContent=open?'Información visible.':'';try{sessionStorage.setItem('lmz-pin',open?'1':'')}catch(e){}if(open)renderVentana()}
+$('fPin').addEventListener('submit',e=>{e.preventDefault();if($('pin').value.trim()===PIN)setLock(true);else{$('pinMsg').textContent='PIN incorrecto.';$('pin').value=''}});
+$('bLock').addEventListener('click',()=>setLock(false));
+try{if(sessionStorage.getItem('lmz-pin')==='1')setTimeout(()=>setLock(true),0)}catch(e){}
 function niceMax(v){if(v<=0)return 10;const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
 let vDraw=()=>{};
 const vRO=new ResizeObserver(()=>vDraw());vRO.observe($('vFig'));
