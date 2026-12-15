@@ -42,10 +42,13 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: rows.length });
     }
     if (req.method === 'DELETE') {
-      const id = String((req.query && req.query.id) || '').slice(0, 40);
-      if (!id) return res.status(400).json({ error: 'Falta id' });
-      await cmd(['HDEL', KEY, id]);
-      return res.status(200).json({ ok: 1 });
+      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+      let ids = Array.isArray(body.ids) ? body.ids : [];
+      if (req.query && req.query.id) ids.push(req.query.id);
+      ids = ids.map((x) => String(x).slice(0, 40)).filter(Boolean).slice(0, 5000);
+      if (!ids.length) return res.status(400).json({ error: 'Falta id' });
+      for (let i = 0; i < ids.length; i += 500) await cmd(['HDEL', KEY, ...ids.slice(i, i + 500)]);
+      return res.status(200).json({ ok: ids.length });
     }
     res.setHeader('Allow', 'GET, POST, DELETE');
     return res.status(405).json({ error: 'Método no permitido' });

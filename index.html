@@ -80,6 +80,11 @@ body[data-mode=op]:not([data-tab=pendientes]) #pendSec{display:none!important}
 .pi.ok{background:var(--greenbg);border-color:var(--green)}
 .pi b{white-space:nowrap}
 .pbar{height:12px;background:var(--line);border-radius:12px;overflow:hidden;margin:8px 0 14px}.pbar i{display:block;height:100%;background:var(--green)}
+.selc{width:2.2em}.selc input{width:20px;height:20px}
+.admin{display:none;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 10px}
+body[data-mode=central] .admin{display:flex}
+body:not([data-mode=central]) .selc{display:none}
+button.danger{border-color:#b3261e;color:#fff;background:#b3261e}
 .regbar{position:sticky;bottom:8px;z-index:5;margin-top:10px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end;margin-bottom:12px}
 .scroll{overflow-x:auto}
@@ -201,8 +206,15 @@ header .sub{display:none}
 <section class="band" id="regSec"><div class="wrap grid2">
   <div>
     <h2>Registros del conteo</h2>
+    <div class="admin" id="admin">
+      <label class="f">Bloque<select id="fBl"><option value="">Todos</option></select></label>
+      <label class="f">Fecha de conteo<select id="fF"><option value="">Todas</option></select></label>
+      <button type="button" id="bDelSel" disabled>Borrar seleccionados</button>
+      <button type="button" id="bDelShown">Borrar los filtrados</button>
+      <span id="admMsg" class="note" role="status"></span>
+    </div>
     <details id="dReg" class="det"><summary id="sReg">Ver detalle de registros</summary>
-    <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th>Bloque</th><th>Nave</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Contados</th><th class="n">Tallos/planta</th><th class="n">Cama piloto</th><th class="n">Lado (5 camas)</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="stack" id="tConteo"><thead><tr><th class="selc"><input type="checkbox" id="selAll" aria-label="Seleccionar todos"></th><th>Bloque</th><th>Nave</th><th>Variedad</th><th>Conteo</th><th>Punto</th><th class="n">Contados</th><th class="n">Tallos/planta</th><th class="n">Cama piloto</th><th class="n">Lado (5 camas)</th><th>Corte</th><th></th></tr></thead><tbody></tbody></table></div>
     </details>
     <div class="tools">
       <button type="button" id="bCopy">Copiar para Excel</button>
@@ -352,10 +364,10 @@ function renderRef(){
 
 function est(r){return Math.round(r.t*(r.fac||1))}
 function cutOf(r){return addD(parse(r.f),dias(r.v,r.p,r.b))}
-function renderConteo(){
+function renderConteo(){if(typeof renderAdmin==='function')try{renderAdmin()}catch(e){}
   const tb=$('tConteo').tBodies[0];
-  if(!rows.length){tb.innerHTML='<tr><td colspan="11" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
-  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);return '<tr><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+' · cama '+esc(r.cm):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+(SRV&&!OP&&r.id?'<input type="number" min="1" step="1" class="edt" data-edit="'+i+'" value="'+r.t+'" aria-label="Corregir tallos" style="width:5.5em;min-height:36px;padding:4px 6px;text-align:right">':fmtN(r.t,0))+'</td><td class="n" data-l="Tallos/planta">'+(r.ms?fmtN(r.t/r.ms,2):'')+'</td><td class="n" data-l="Cama piloto">'+(r.pl?fmtN(Math.round(r.t/r.ms*r.pl),0):'')+'</td><td class="n" data-l="Lado (5 camas)">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="12" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
+  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);if(fBl&&r.bl!==fBl)return '';if(fF&&r.f!==fF)return '';return '<tr><td class="selc" data-l="Sel."><input type="checkbox" class="sel" data-i="'+i+'"'+(selIds.has(r.id)?' checked':'')+' aria-label="Seleccionar"></td><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+' · cama '+esc(r.cm):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+(SRV&&!OP&&r.id?'<input type="number" min="1" step="1" class="edt" data-edit="'+i+'" value="'+r.t+'" aria-label="Corregir tallos" style="width:5.5em;min-height:36px;padding:4px 6px;text-align:right">':fmtN(r.t,0))+'</td><td class="n" data-l="Tallos/planta">'+(r.ms?fmtN(r.t/r.ms,2):'')+'</td><td class="n" data-l="Cama piloto">'+(r.pl?fmtN(Math.round(r.t/r.ms*r.pl),0):'')+'</td><td class="n" data-l="Lado (5 camas)">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
   $('sReg').textContent='Ver detalle de registros ('+rows.length+' líneas · '+fmtN(rows.reduce((x,r)=>x+r.t,0),0)+' tallos contados · '+fmtN(rows.reduce((x,r)=>x+est(r),0),0)+' estimados)';
   {const nv={};rows.forEach(r=>{if(!r.cm)return;const k=r.bl+'|'+r.nv+'|'+r.f;const o=nv[k]||(nv[k]={bl:r.bl,nv:r.nv,f:r.f,l:new Set(),p:[0,0,0,0,0,0]});o.l.add(r.cm);o.p[r.p]+=est(r)});
    const ks=Object.keys(nv).sort();
@@ -427,7 +439,7 @@ function syncText(){const t=lastSync?('Base central actualizada '+pad(lastSync.g
 async function flush(){if(!queue.length)return;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:queue})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);queue=[];saveQ();srvErr=''}catch(e){srvErr=String(e.message||e)}}
 async function pull(){await flush();try{const r=await fetch(API,{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);srvRows=Array.isArray(j.rows)?j.rows:[];lastSync=new Date();srvErr=queue.length?srvErr:''}catch(e){srvErr=String(e.message||e)}mergeRows();render();syncText()}
 if(SRV){$('bUndo').hidden=true;$('bClear').hidden=true;mergeRows();setTimeout(pull,0);setInterval(pull,15000)}
-document.body.dataset.mode=OP?'op':'central';
+document.body.dataset.mode=OP?'op':'central';if(!OP)$('dReg').open=true;
 function route(){const t=OP&&location.hash==='#pendientes'?'pendientes':'conteo';document.body.dataset.tab=t;$('tabC').setAttribute('aria-current',t==='conteo'?'page':'false');$('tabP').setAttribute('aria-current',t==='pendientes'?'page':'false');if(t==='pendientes')renderPend();if(!OP){if(!VER)setLock(true);renderVentana()}}
 function renderPend(){
   const bl=st.bl||BLOQUES[0];$('pBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===bl?' selected':'')+'>'+b+'</option>').join('');
@@ -466,6 +478,21 @@ $('tConteo').addEventListener('change',e=>{const el=e.target.closest('[data-edit
 let lastBatch=[];try{lastBatch=JSON.parse(localStorage.getItem('lmz-last')||'[]')}catch(e){}
 function showUndo(){$('bUndoOp').hidden=!(OP&&lastBatch.length)}
 $('bUndoOp').addEventListener('click',async()=>{if(!lastBatch.length)return;const ids=lastBatch.slice();lastBatch=[];try{localStorage.setItem('lmz-last','[]')}catch(e){}queue=queue.filter(q=>!ids.includes(q.id));saveQ();srvRows=srvRows.filter(r=>!ids.includes(r.id));mergeRows();render();showUndo();$('opMsg').textContent='Último registro deshecho. Vuelva a contarlo.';await Promise.all(ids.map(id=>fetch(API+'?id='+encodeURIComponent(id),{method:'DELETE'}).catch(()=>{})));pull()});
+let fBl='',fF='',selIds=new Set(),armed='';
+function renderAdmin(){const bs=[...new Set(rows.map(r=>r.bl))].sort(),fs=[...new Set(rows.map(r=>r.f))].sort().reverse();
+  $('fBl').innerHTML='<option value="">Todos</option>'+bs.map(b=>'<option'+(b===fBl?' selected':'')+'>'+esc(b)+'</option>').join('');
+  $('fF').innerHTML='<option value="">Todas</option>'+fs.map(f=>'<option value="'+esc(f)+'"'+(f===fF?' selected':'')+'>'+esc(f)+'</option>').join('');
+  const ids=new Set(rows.map(r=>r.id));selIds.forEach(id=>{if(!ids.has(id))selIds.delete(id)});
+  const shown=rows.filter(r=>(!fBl||r.bl===fBl)&&(!fF||r.f===fF)).length;
+  $('bDelSel').disabled=!selIds.size;$('bDelSel').textContent=armed==='sel'?'Confirmar: borrar '+selIds.size:'Borrar seleccionados ('+selIds.size+')';$('bDelSel').classList.toggle('danger',armed==='sel');
+  $('bDelShown').textContent=armed==='shown'?'Confirmar: borrar '+shown:'Borrar los filtrados ('+shown+')';$('bDelShown').classList.toggle('danger',armed==='shown');$('bDelShown').disabled=!shown}
+async function delIds(ids){if(!ids.length)return;queue=queue.filter(q=>!ids.includes(q.id));saveQ();srvRows=srvRows.filter(r=>!ids.includes(r.id));if(!SRV){rows=rows.filter(r=>!ids.includes(r.id))}else mergeRows();selIds.clear();armed='';render();$('admMsg').textContent=ids.length+' registro(s) borrados.';if(SRV){try{await fetch(API,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})})}catch(e){}pull()}}
+$('fBl').addEventListener('change',e=>{fBl=e.target.value;armed='';$('dReg').open=true;render()});
+$('fF').addEventListener('change',e=>{fF=e.target.value;armed='';$('dReg').open=true;render()});
+$('tConteo').addEventListener('input',e=>{const c=e.target.closest('.sel');if(c){const r=rows[+c.dataset.i];if(r){c.checked?selIds.add(r.id):selIds.delete(r.id)}armed='';renderAdmin()}});
+$('selAll').addEventListener('change',e=>{rows.forEach(r=>{if((!fBl||r.bl===fBl)&&(!fF||r.f===fF)){e.target.checked?selIds.add(r.id):selIds.delete(r.id)}});armed='';render()});
+$('bDelSel').addEventListener('click',()=>{if(armed!=='sel'){armed='sel';$('admMsg').textContent='Toque de nuevo para confirmar. No se puede deshacer.';renderAdmin();return}delIds([...selIds])});
+$('bDelShown').addEventListener('click',()=>{if(armed!=='shown'){armed='shown';$('admMsg').textContent='Toque de nuevo para confirmar. No se puede deshacer.';renderAdmin();return}delIds(rows.filter(r=>(!fBl||r.bl===fBl)&&(!fF||r.f===fF)).map(r=>r.id))});
 $('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
 $('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
 $('bCopy').addEventListener('click',async()=>{const h=['Bloque','Nave','Camas piloto','Plantas representadas','Plantas muestreadas','Factor','Plantas cama piloto','Variedad','Fecha conteo','Semana conteo','Punto','Tallos contados','Tallos/planta','Tallos cama piloto','Tallos lado (estimados)','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,r.nv||'',r.cm||'',r.np||'',r.ms||'',(r.fac||1).toFixed(2).replace('.',','),r.pl||'',r.vr||VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,r.ms?(r.t/r.ms).toFixed(2).replace('.',','):'',r.pl?Math.round(r.t/r.ms*r.pl):'',est(r),dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
