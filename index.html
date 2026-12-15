@@ -68,6 +68,10 @@ button:hover{filter:brightness(1.08)}
 .ci button{padding:0;font-size:22px;line-height:1}
 .ci input{text-align:center;padding:6px 4px;font-variant-numeric:tabular-nums}
 .pinbox{display:grid;gap:10px;max-width:520px;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--lavbg)}
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.tabs a{color:inherit;text-decoration:none;font-weight:600;padding:8px 16px;border-radius:999px;border:1.5px solid currentColor;min-height:40px;display:inline-flex;align-items:center;opacity:.8}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--lav);border-color:var(--bg);opacity:1}
+body:not([data-tab]) #lockBand,body:not([data-tab]) .priv,body[data-tab=conteo] #lockBand,body[data-tab=conteo] .priv{display:none!important}
 .regbar{position:sticky;bottom:8px;z-index:5;margin-top:10px;display:flex;justify-content:flex-end}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end;margin-bottom:12px}
 .scroll{overflow-x:auto}
@@ -132,6 +136,7 @@ header .sub{display:none}
 </head>
 <body>
 <header class="band"><div class="wrap">
+  <nav class="tabs" aria-label="Vistas"><a href="#conteo" id="tabC">Conteo</a><a href="#info" id="tabI">Información completa</a></nav>
   <h1>Conteo Limonium</h1>
   <p class="sub">¿Cuándo se corta este tallo? Escoja la fecha del conteo y el punto fenológico que observa. La app calcula las semanas que faltan para el corte y la semana de cosecha.</p>
   <div class="controls">
@@ -392,6 +397,8 @@ function setLock(open){document.querySelectorAll('.priv').forEach(e=>e.hidden=!o
 $('fPin').addEventListener('submit',e=>{e.preventDefault();if($('pin').value.trim()===PIN)setLock(true);else{$('pinMsg').textContent='PIN incorrecto.';$('pin').value=''}});
 $('bLock').addEventListener('click',()=>setLock(false));
 try{if(sessionStorage.getItem('lmz-pin')==='1')setTimeout(()=>setLock(true),0)}catch(e){}
+function route(){const t=location.hash==='#info'?'info':'conteo';document.body.dataset.tab=t;$('tabC').setAttribute('aria-current',t==='conteo'?'page':'false');$('tabI').setAttribute('aria-current',t==='info'?'page':'false');if(t==='info')renderVentana()}
+window.addEventListener('hashchange',route);setTimeout(route,0);
 function niceMax(v){if(v<=0)return 10;const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
 let vDraw=()=>{};
 const vRO=new ResizeObserver(()=>vDraw());vRO.observe($('vFig'));
