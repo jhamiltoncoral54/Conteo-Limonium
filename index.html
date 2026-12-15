@@ -71,7 +71,15 @@ button:hover{filter:brightness(1.08)}
 .tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
 .tabs a{color:inherit;text-decoration:none;font-weight:600;padding:8px 16px;border-radius:999px;border:1.5px solid currentColor;min-height:40px;display:inline-flex;align-items:center;opacity:.8}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--lav);border-color:var(--bg);opacity:1}
-body:not([data-tab]) #lockBand,body:not([data-tab]) .priv,body[data-tab=conteo] #lockBand,body[data-tab=conteo] .priv{display:none!important}
+body[data-mode=central] #opTabs,body[data-mode=central] #lockBand,body[data-mode=central] #pendSec{display:none!important}
+body[data-mode=op] #regSec,body[data-mode=op] #lockBand,body[data-mode=op] .priv,body[data-mode=op] footer{display:none!important}
+body[data-mode=op][data-tab=pendientes] .track{display:none!important}
+body[data-mode=op]:not([data-tab=pendientes]) #pendSec{display:none!important}
+.pend{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:8px}
+.pi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left;font-weight:500;min-height:52px}
+.pi.ok{background:var(--greenbg);border-color:var(--green)}
+.pi b{white-space:nowrap}
+.pbar{height:12px;background:var(--line);border-radius:12px;overflow:hidden;margin:8px 0 14px}.pbar i{display:block;height:100%;background:var(--green)}
 .regbar{position:sticky;bottom:8px;z-index:5;margin-top:10px;display:flex;justify-content:flex-end}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end;margin-bottom:12px}
 .scroll{overflow-x:auto}
@@ -136,7 +144,7 @@ header .sub{display:none}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <nav class="tabs" aria-label="Vistas"><a href="#conteo" id="tabC">Conteo</a><a href="#info" id="tabI">Información completa</a></nav>
+  <nav class="tabs" id="opTabs" aria-label="Vistas"><a href="#conteo" id="tabC">Conteo</a><a href="#pendientes" id="tabP">Falta por contar</a></nav>
   <h1>Conteo Limonium</h1>
   <p class="sub">¿Cuándo se corta este tallo? Escoja la fecha del conteo y el punto fenológico que observa. La app calcula las semanas que faltan para el corte y la semana de cosecha.</p>
   <div class="controls">
@@ -180,7 +188,16 @@ header .sub{display:none}
   </div>
 </div></section>
 
-<section class="band"><div class="wrap grid2">
+<section class="band" id="pendSec"><div class="wrap">
+  <h2 id="pTit">Falta por contar</h2>
+  <label class="f" style="max-width:320px;margin-bottom:8px">Bloque<select id="pBloque"></select></label>
+  <p id="pRes" style="margin:0;font-weight:600"></p>
+  <div class="pbar"><i id="pBar"></i></div>
+  <div class="pend" id="pList"></div>
+  <p class="note">Camas piloto del bloque y si ya tienen conteo en la semana seleccionada arriba. Toque una pendiente para ir a contarla.</p>
+</div></section>
+
+<section class="band" id="regSec"><div class="wrap grid2">
   <div>
     <h2>Registros del conteo</h2>
     <details id="dReg" class="det"><summary id="sReg">Ver detalle de registros</summary>
@@ -397,13 +414,29 @@ function setLock(open){document.querySelectorAll('.priv').forEach(e=>e.hidden=!o
 $('fPin').addEventListener('submit',e=>{e.preventDefault();if($('pin').value.trim()===PIN)setLock(true);else{$('pinMsg').textContent='PIN incorrecto.';$('pin').value=''}});
 $('bLock').addEventListener('click',()=>setLock(false));
 try{if(sessionStorage.getItem('lmz-pin')==='1')setTimeout(()=>setLock(true),0)}catch(e){}
-function route(){const t=location.hash==='#info'?'info':'conteo';document.body.dataset.tab=t;$('tabC').setAttribute('aria-current',t==='conteo'?'page':'false');$('tabI').setAttribute('aria-current',t==='info'?'page':'false');if(t==='info')renderVentana()}
+const OP=/vercel\.app$/i.test(location.hostname)||/operario/.test(location.search);
+document.body.dataset.mode=OP?'op':'central';
+function route(){const t=OP&&location.hash==='#pendientes'?'pendientes':'conteo';document.body.dataset.tab=t;$('tabC').setAttribute('aria-current',t==='conteo'?'page':'false');$('tabP').setAttribute('aria-current',t==='pendientes'?'page':'false');if(t==='pendientes')renderPend();if(!OP){setLock(true);renderVentana()}}
+function renderPend(){
+  const bl=st.bl||BLOQUES[0];$('pBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===bl?' selected':'')+'>'+b+'</option>').join('');
+  const w0=isoW(parse(st.fecha)),key=w0.y*100+w0.w;
+  const ls=PIL.filter(p=>'Bl '+p.bl===bl);
+  const done=new Set(rows.filter(r=>r.cm&&r.bl===bl&&(()=>{const w=isoW(parse(r.f));return w.y*100+w.w===key})()).map(r=>r.nv+'-'+r.cm));
+  const n=ls.filter(p=>done.has(p.nv+'-'+p.cm)).length;
+  $('pTit').textContent='Falta por contar · semana '+w0.y+pad(w0.w);
+  $('pRes').textContent=ls.length?(ls.length-n)+' de '+ls.length+' camas piloto pendientes en '+bl:'No hay camas piloto para '+bl+'.';
+  $('pBar').style.width=(ls.length?n/ls.length*100:0)+'%';
+  const pend=ls.filter(p=>!done.has(p.nv+'-'+p.cm)),ok=ls.filter(p=>done.has(p.nv+'-'+p.cm));
+  $('pList').innerHTML=pend.concat(ok).map(p=>{const d=done.has(p.nv+'-'+p.cm);return '<button type="button" class="pi'+(d?' ok':'')+'" data-k="'+esc(pilKey(p))+'"><span>Nave '+esc(p.nv)+' · Cama '+esc(p.cm)+' ('+esc(p.ld)+')<br><small style="color:var(--mute)">'+esc(p.vr)+'</small></span><b>'+(d?'✓ Contada':'Pendiente')+'</b></button>'}).join('');
+}
+$('pBloque').addEventListener('change',e=>{st.bl=e.target.value;st.pil='';usePil();render();renderPend()});
+$('pList').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const p=pilOf(b.dataset.k);if(!p)return;st.bl='Bl '+p.bl;st.pil=b.dataset.k;usePil();$('cBloque').value=st.bl;render();location.hash='#conteo'});
 window.addEventListener('hashchange',route);setTimeout(route,0);
 function niceMax(v){if(v<=0)return 10;const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
 let vDraw=()=>{};
 const vRO=new ResizeObserver(()=>vDraw());vRO.observe($('vFig'));
 $('v1').addEventListener('change',renderVentana);$('v2').addEventListener('change',renderVentana);
-function render(){renderTop();renderConteo();renderVentana();save()}
+function render(){renderTop();renderConteo();renderVentana();if(OP&&document.body.dataset.tab==='pendientes')renderPend();save()}
 
 $('var').addEventListener('change',e=>{st.v=e.target.value;render()});
 $('fecha').addEventListener('change',e=>{if(e.target.value){st.fecha=e.target.value;render()}});
