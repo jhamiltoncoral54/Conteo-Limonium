@@ -80,7 +80,7 @@ body[data-mode=op]:not([data-tab=pendientes]) #pendSec{display:none!important}
 .pi.ok{background:var(--greenbg);border-color:var(--green)}
 .pi b{white-space:nowrap}
 .pbar{height:12px;background:var(--line);border-radius:12px;overflow:hidden;margin:8px 0 14px}.pbar i{display:block;height:100%;background:var(--green)}
-.regbar{position:sticky;bottom:8px;z-index:5;margin-top:10px;display:flex;justify-content:flex-end}
+.regbar{position:sticky;bottom:8px;z-index:5;margin-top:10px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end;margin-bottom:12px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -167,7 +167,7 @@ header .sub{display:none}
   <p class="note" id="pilInfo" style="margin:0 0 6px;color:var(--ink)"></p>
   <p class="note" style="margin:0 0 14px">Sume los tallos con − y + debajo de cada punto y toque Registrar bloque. Toque la imagen para ver las semanas a corte.</p>
   <div class="stages" id="stages" role="group" aria-label="Punto fenológico"></div>
-  <div class="regbar"><span id="opMsg" class="note" role="status" style="margin:auto 10px auto 0"></span><button class="pri" type="submit" form="fConteo" id="bReg">Registrar conteo</button></div>
+  <div class="regbar"><span id="opMsg" class="note" role="status" style="margin:auto 10px auto 0"></span><button type="button" id="bUndoOp" hidden>Deshacer último registro</button><button class="pri" type="submit" form="fConteo" id="bReg">Registrar conteo</button></div>
   <p class="note" id="syncMsg" style="margin:6px 0 0"></p>
   <div class="rail" id="rail" aria-hidden="true"></div>
   <div class="res" hidden>
@@ -355,7 +355,7 @@ function cutOf(r){return addD(parse(r.f),dias(r.v,r.p,r.b))}
 function renderConteo(){
   const tb=$('tConteo').tBodies[0];
   if(!rows.length){tb.innerHTML='<tr><td colspan="11" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
-  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);return '<tr><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+' · cama '+esc(r.cm):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+fmtN(r.t,0)+'</td><td class="n" data-l="Tallos/planta">'+(r.ms?fmtN(r.t/r.ms,2):'')+'</td><td class="n" data-l="Cama piloto">'+(r.pl?fmtN(Math.round(r.t/r.ms*r.pl),0):'')+'</td><td class="n" data-l="Lado (5 camas)">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
+  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);return '<tr><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+' · cama '+esc(r.cm):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+(SRV&&!OP&&r.id?'<input type="number" min="1" step="1" class="edt" data-edit="'+i+'" value="'+r.t+'" aria-label="Corregir tallos" style="width:5.5em;min-height:36px;padding:4px 6px;text-align:right">':fmtN(r.t,0))+'</td><td class="n" data-l="Tallos/planta">'+(r.ms?fmtN(r.t/r.ms,2):'')+'</td><td class="n" data-l="Cama piloto">'+(r.pl?fmtN(Math.round(r.t/r.ms*r.pl),0):'')+'</td><td class="n" data-l="Lado (5 camas)">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
   $('sReg').textContent='Ver detalle de registros ('+rows.length+' líneas · '+fmtN(rows.reduce((x,r)=>x+r.t,0),0)+' tallos contados · '+fmtN(rows.reduce((x,r)=>x+est(r),0),0)+' estimados)';
   {const nv={};rows.forEach(r=>{if(!r.cm)return;const k=r.bl+'|'+r.nv+'|'+r.f;const o=nv[k]||(nv[k]={bl:r.bl,nv:r.nv,f:r.f,l:new Set(),p:[0,0,0,0,0,0]});o.l.add(r.cm);o.p[r.p]+=est(r)});
    const ks=Object.keys(nv).sort();
@@ -460,8 +460,12 @@ $('stages').addEventListener('input',e=>{const c=e.target.dataset.c;if(c!=null)c
 $('cBloque').addEventListener('change',()=>{st.bl=$('cBloque').value;st.pil='';renderPil();usePil();render()});
 $('cMues').addEventListener('input',()=>renderPil());
 $('cPil').addEventListener('change',e=>{st.pil=e.target.value;usePil();render()});
-$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const P=pilOf(st.pil);const add=PUNTOS.map((n,i)=>({i,t:cnt[i]})).filter(x=>x.t>0);if(!add.length){$('msg').textContent=$('opMsg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));const nw=[];add.forEach(x=>nw.push(Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),ts:Date.now(),bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base},P?{nv:P.nv,cm:P.cm,vr:P.vr,pl:P.pl,ld:P.ld,ms:Math.max(1,parseInt($('cMues').value,10)||10),np:P.gp,fac:P.gp/Math.max(1,parseInt($('cMues').value,10)||10),gc:P.gc}:{})));if(SRV){queue=queue.concat(nw);saveQ();mergeRows();pull()}else rows=rows.concat(nw);cnt=cnt.map(()=>0);$('msg').textContent=$('opMsg').textContent='Registrado '+bl+(P?' cama '+P.cm:'')+'.';render()});
+$('fConteo').addEventListener('submit',e=>{e.preventDefault();const bl=$('cBloque').value;st.bl=bl;const P=pilOf(st.pil);const add=PUNTOS.map((n,i)=>({i,t:cnt[i]})).filter(x=>x.t>0);if(!add.length){$('msg').textContent=$('opMsg').textContent='Sume tallos en al menos un punto.';return}hist.push(JSON.stringify(rows));const nw=[];add.forEach(x=>nw.push(Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),ts:Date.now(),bl,v:st.v,f:st.fecha,p:x.i,t:x.t,b:st.base},P?{nv:P.nv,cm:P.cm,vr:P.vr,pl:P.pl,ld:P.ld,ms:Math.max(1,parseInt($('cMues').value,10)||10),np:P.gp,fac:P.gp/Math.max(1,parseInt($('cMues').value,10)||10),gc:P.gc}:{})));if(SRV){queue=queue.concat(nw);saveQ();lastBatch=nw.map(r=>r.id);try{localStorage.setItem('lmz-last',JSON.stringify(lastBatch))}catch(e){}showUndo();mergeRows();pull()}else rows=rows.concat(nw);cnt=cnt.map(()=>0);$('msg').textContent=$('opMsg').textContent='Registrado '+bl+(P?' cama '+P.cm:'')+'.';render()});
 $('tConteo').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){const r=rows[+b.dataset.del];if(SRV&&r&&r.id){queue=queue.filter(q=>q.id!==r.id);saveQ();fetch(API+'?id='+encodeURIComponent(r.id),{method:'DELETE'}).finally(pull);return}hist.push(JSON.stringify(rows));rows.splice(+b.dataset.del,1);render()}});
+$('tConteo').addEventListener('change',e=>{const el=e.target.closest('[data-edit]');if(!el)return;const r=rows[+el.dataset.edit],t=parseInt(el.value,10);if(!r||!(t>0)){el.value=r?r.t:'';return}const nr=Object.assign({},r,{t,ts:r.ts});queue=queue.filter(q=>q.id!==r.id).concat([nr]);saveQ();mergeRows();render();pull();$('msg').textContent='Corregido: '+r.bl+' cama '+(r.cm||'')+' → '+t+' tallos.'});
+let lastBatch=[];try{lastBatch=JSON.parse(localStorage.getItem('lmz-last')||'[]')}catch(e){}
+function showUndo(){$('bUndoOp').hidden=!(OP&&lastBatch.length)}
+$('bUndoOp').addEventListener('click',async()=>{if(!lastBatch.length)return;const ids=lastBatch.slice();lastBatch=[];try{localStorage.setItem('lmz-last','[]')}catch(e){}queue=queue.filter(q=>!ids.includes(q.id));saveQ();srvRows=srvRows.filter(r=>!ids.includes(r.id));mergeRows();render();showUndo();$('opMsg').textContent='Último registro deshecho. Vuelva a contarlo.';await Promise.all(ids.map(id=>fetch(API+'?id='+encodeURIComponent(id),{method:'DELETE'}).catch(()=>{})));pull()});
 $('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
 $('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
 $('bCopy').addEventListener('click',async()=>{const h=['Bloque','Nave','Camas piloto','Plantas representadas','Plantas muestreadas','Factor','Plantas cama piloto','Variedad','Fecha conteo','Semana conteo','Punto','Tallos contados','Tallos/planta','Tallos cama piloto','Tallos lado (estimados)','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,r.nv||'',r.cm||'',r.np||'',r.ms||'',(r.fac||1).toFixed(2).replace('.',','),r.pl||'',r.vr||VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,r.ms?(r.t/r.ms).toFixed(2).replace('.',','):'',r.pl?Math.round(r.t/r.ms*r.pl):'',est(r),dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
@@ -469,7 +473,7 @@ $('bCopy').addEventListener('click',async()=>{const h=['Bloque','Nave','Camas pi
 /* sample entries so the tool opens in use */
 let seeded=false;try{seeded=localStorage.getItem('lmz-rows4')!==null}catch(e){}
 if(!rows.length&&!seeded&&!PIL.length){rows=[{bl:'Bl 14',v:'spl11',f:st.fecha,p:1,t:420,b:'d'},{bl:'Bl 14',v:'spl11',f:st.fecha,p:3,t:310,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:4,t:180,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:5,t:95,b:'d'}];$('msg').textContent='Registros de ejemplo: bórrelos con “Borrar todo”.'}
-usePil();render();
+usePil();render();if(typeof showUndo==='function')showUndo();
 }
 </script>
 </body>
