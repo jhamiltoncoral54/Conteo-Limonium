@@ -212,6 +212,7 @@ header .sub{display:none}
     <div class="admin" id="admin">
       <label class="f">Bloque<select id="fBl"><option value="">Seleccione…</option></select></label>
       <label class="f">Fecha de conteo<select id="fF"><option value="">Seleccione…</option></select></label>
+      <label class="f">Punto<select id="fP"><option value="">Todos</option></select></label>
       <button type="button" id="bDelSel" disabled>Borrar seleccionados</button>
       <button type="button" id="bDelShown">Borrar los filtrados</button>
       <span id="admMsg" class="note" role="status"></span>
@@ -371,7 +372,7 @@ function renderRef(){
 
 function est(r){return Math.round(r.t*(r.fac||1))}
 function cutOf(r){return addD(parse(r.f),dias(r.v,r.p,r.b))}
-function renderTot(){const fd=fF&&fF!=='*'?fF:'';const rs=rows.filter(r=>!fd||r.f===fd);const m={};rs.forEach(r=>{const o=m[r.bl]||(m[r.bl]={c:[0,0,0,0,0,0],e:[0,0,0,0,0,0]});o.c[r.p]+=r.t;o.e[r.p]+=est(r)});
+function renderTot(){const fd=fF&&fF!=='*'?fF:'';const rs=rows.filter(r=>(!fd||r.f===fd)&&(fP===''||r.p===+fP));const m={};rs.forEach(r=>{const o=m[r.bl]||(m[r.bl]={c:[0,0,0,0,0,0],e:[0,0,0,0,0,0]});o.c[r.p]+=r.t;o.e[r.p]+=est(r)});
   const bs=Object.keys(m).sort((x,y)=>(parseInt(x.replace(/\D/g,''))||0)-(parseInt(y.replace(/\D/g,''))||0));
   $('totNote').textContent='Tallos contados por punto (estimados debajo)'+(fd?', conteo del '+fd:', todas las fechas')+'.';
   if(!bs.length){$('tTot').innerHTML='<tbody><tr><td class="empty">Sin registros.</td></tr></tbody>';return}
@@ -500,8 +501,8 @@ $('tConteo').addEventListener('change',e=>{const el=e.target.closest('[data-edit
 let lastBatch=[];try{lastBatch=JSON.parse(localStorage.getItem('lmz-last')||'[]')}catch(e){}
 function showUndo(){$('bUndoOp').hidden=!(OP&&lastBatch.length)}
 $('bUndoOp').addEventListener('click',async()=>{if(!lastBatch.length)return;const ids=lastBatch.slice();lastBatch=[];try{localStorage.setItem('lmz-last','[]')}catch(e){}queue=queue.filter(q=>!ids.includes(q.id));saveQ();srvRows=srvRows.filter(r=>!ids.includes(r.id));mergeRows();render();showUndo();$('opMsg').textContent='Último registro deshecho. Vuelva a contarlo.';await Promise.all(ids.map(id=>fetch(API+'?id='+encodeURIComponent(id),{method:'DELETE'}).catch(()=>{})));pull()});
-let fBl='',fF='',selIds=new Set(),armed='';
-const okF=r=>(fBl||fF)&&(!fBl||fBl==='*'||r.bl===fBl)&&(!fF||fF==='*'||r.f===fF);
+let fBl='',fF='',fP='',selIds=new Set(),armed='';
+const okF=r=>(fBl||fF)&&(!fBl||fBl==='*'||r.bl===fBl)&&(!fF||fF==='*'||r.f===fF)&&(fP===''||r.p===+fP);
 function renderAdmin(){const bs=[...new Set(rows.map(r=>r.bl))].sort(),fs=[...new Set(rows.map(r=>r.f))].sort().reverse();
   $('fBl').innerHTML='<option value="">Seleccione…</option><option value="*"'+(fBl==='*'?' selected':'')+'>Todos</option>'+bs.map(b=>'<option'+(b===fBl?' selected':'')+'>'+esc(b)+'</option>').join('');
   $('fF').innerHTML='<option value="">Seleccione…</option><option value="*"'+(fF==='*'?' selected':'')+'>Todas</option>'+fs.map(f=>'<option value="'+esc(f)+'"'+(f===fF?' selected':'')+'>'+esc(f)+'</option>').join('');
@@ -511,6 +512,8 @@ function renderAdmin(){const bs=[...new Set(rows.map(r=>r.bl))].sort(),fs=[...ne
   $('bDelShown').textContent=armed==='shown'?'Confirmar: borrar '+shown:'Borrar los filtrados ('+shown+')';$('bDelShown').classList.toggle('danger',armed==='shown');$('bDelShown').disabled=!shown}
 async function delIds(ids){if(!ids.length)return;queue=queue.filter(q=>!ids.includes(q.id));saveQ();srvRows=srvRows.filter(r=>!ids.includes(r.id));if(!SRV){rows=rows.filter(r=>!ids.includes(r.id))}else mergeRows();selIds.clear();armed='';render();$('admMsg').textContent=ids.length+' registro(s) borrados.';if(SRV){try{await fetch(API,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})})}catch(e){}pull()}}
 $('fBl').addEventListener('change',e=>{fBl=e.target.value;armed='';$('dReg').open=true;render()});
+$('fP').innerHTML='<option value="">Todos</option>'+ORD.map(p=>'<option value="'+p+'">'+PUNTOS[p]+'</option>').join('');
+$('fP').addEventListener('change',e=>{fP=e.target.value;armed='';render()});
 $('fF').addEventListener('change',e=>{fF=e.target.value;armed='';$('dReg').open=true;render()});
 $('tConteo').addEventListener('input',e=>{const c=e.target.closest('.sel');if(c){const r=rows[+c.dataset.i];if(r){c.checked?selIds.add(r.id):selIds.delete(r.id)}armed='';renderAdmin()}});
 $('selAll').addEventListener('change',e=>{rows.forEach(r=>{if(okF(r)){e.target.checked?selIds.add(r.id):selIds.delete(r.id)}});armed='';render()});
