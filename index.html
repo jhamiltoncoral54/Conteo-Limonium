@@ -173,6 +173,7 @@ header .sub{display:none}
   <p class="note" style="margin:0 0 14px">Sume los tallos con − y + debajo de cada punto y toque Registrar bloque. Toque la imagen para ver las semanas a corte.</p>
   <div class="stages" id="stages" role="group" aria-label="Punto fenológico"></div>
   <div class="regbar"><span id="opMsg" class="note" role="status" style="margin:auto 10px auto 0"></span><button type="button" id="bUndoOp" hidden>Deshacer último registro</button><button class="pri" type="submit" form="fConteo" id="bReg">Registrar conteo</button></div>
+  <div id="opTot" style="margin-top:14px"></div>
   <p class="note" id="syncMsg" style="margin:6px 0 0"></p>
   <div class="rail" id="rail" aria-hidden="true"></div>
   <div class="res" hidden>
@@ -379,7 +380,8 @@ function renderTot(){const fd=fF&&fF!=='*'?fF:'';const rs=rows.filter(r=>(!fd||r
   const T={c:[0,0,0,0,0,0],e:[0,0,0,0,0,0]};bs.forEach(b=>{for(let i=0;i<6;i++){T.c[i]+=m[b].c[i];T.e[i]+=m[b].e[i]}});
   const row=(n,o,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td class="bl">'+esc(n)+'</td>'+ORD.map(i=>'<td class="n">'+(o.c[i]?fmtN(o.c[i],0)+'<br><small style="color:var(--mute)">'+fmtN(o.e[i],0)+'</small>':'')+'</td>').join('')+'<td class="n"><b>'+fmtN(o.c.reduce((a,b)=>a+b,0),0)+'</b><br><small style="color:var(--mute)">'+fmtN(o.e.reduce((a,b)=>a+b,0),0)+'</small></td></tr>';
   $('tTot').innerHTML='<thead><tr><th>Bloque</th>'+ORD.map(i=>'<th class="n">'+PUNTOS[i].replace('Punto ','')+'</th>').join('')+'<th class="n">Total</th></tr></thead><tbody>'+bs.map(b=>row(b,m[b])).join('')+row('Total',T,'tg')+'</tbody>'}
-function renderConteo(){try{renderTot()}catch(e){}if(typeof renderAdmin==='function')try{renderAdmin()}catch(e){}
+function renderOpTot(){const el=$('opTot');if(!el)return;const bl=$('cBloque').value,w=+$('sem').value,y=isoW(parse($('fecha').value||st.fecha)).y;const rs=rows.filter(r=>r.bl===bl&&isoW(parse(r.f)).w===w&&isoW(parse(r.f)).y===y);const c=[0,0,0,0,0,0],e=[0,0,0,0,0,0];rs.forEach(r=>{c[r.p]+=r.t;e[r.p]+=est(r)});const tc=c.reduce((p,q)=>p+q,0),te=e.reduce((p,q)=>p+q,0);el.innerHTML='<h3 style="margin:0 0 6px">Total contado · '+esc(bl||'')+' · semana '+w+'</h3>'+(rs.length?'<table><thead><tr><th>Punto</th><th class="n">Tallos contados</th><th class="n">Estimados</th></tr></thead><tbody>'+ORD.map(i=>'<tr><td>'+PUNTOS[i]+'</td><td class="n">'+fmtN(c[i],0)+'</td><td class="n">'+fmtN(e[i],0)+'</td></tr>').join('')+'<tr><td><b>Total</b></td><td class="n"><b>'+fmtN(tc,0)+'</b></td><td class="n"><b>'+fmtN(te,0)+'</b></td></tr></tbody></table><p class="note">'+rs.length+' registros de este bloque en la semana '+w+'.</p>':'<p class="empty">Aún no hay conteos de este bloque en la semana '+w+'.</p>')}
+function renderConteo(){try{renderOpTot()}catch(e){}try{renderTot()}catch(e){}if(typeof renderAdmin==='function')try{renderAdmin()}catch(e){}
   const tb=$('tConteo').tBodies[0];
   if(!rows.length){tb.innerHTML='<tr><td colspan="12" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
   else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);if(!okF(r))return '';return '<tr><td class="selc" data-l="Sel."><input type="checkbox" class="sel" data-i="'+i+'"'+(selIds.has(r.id)?' checked':'')+' aria-label="Seleccionar"></td><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+' · cama '+esc(r.cm):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+(SRV&&!OP&&r.id?'<input type="number" min="1" step="1" class="edt" data-edit="'+i+'" value="'+r.t+'" aria-label="Corregir tallos" style="width:5.5em;min-height:36px;padding:4px 6px;text-align:right">':fmtN(r.t,0))+'</td><td class="n" data-l="Tallos/planta">'+(r.ms?fmtN(r.t/r.ms,2):'')+'</td><td class="n" data-l="Cama piloto">'+(r.pl?fmtN(Math.round(r.t/r.ms*r.pl),0):'')+'</td><td class="n" data-l="Lado (5 camas)">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
@@ -492,6 +494,7 @@ $('v1').addEventListener('change',renderVentana);$('vBl').addEventListener('chan
 function render(){renderTop();renderConteo();renderVentana();if(OP&&document.body.dataset.tab==='pendientes')renderPend();save()}
 
 $('var').addEventListener('change',e=>{st.v=e.target.value;render()});
+$('cBloque').addEventListener('change',()=>{try{renderOpTot()}catch(e){}});$('sem').addEventListener('input',()=>{try{renderOpTot()}catch(e){}});
 $('fecha').addEventListener('change',e=>{if(e.target.value){st.fecha=e.target.value;render()}});
 $('sem').addEventListener('change',e=>{const w=parseInt(e.target.value,10),y=isoW(parse(st.fecha)).y,d=lunesISO(y,w||1);if(w>=1&&w<=53&&isoW(d).w===w){st.fecha=ymd(d);$('msg').textContent='';render()}else{e.target.value=isoW(parse(st.fecha)).w;$('msg').textContent='Semana no válida para '+y+'.'}});
 $('bDias').addEventListener('click',()=>{st.base='d';render()});
