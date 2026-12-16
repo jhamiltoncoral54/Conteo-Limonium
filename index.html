@@ -206,9 +206,12 @@ header .sub{display:none}
 <section class="band" id="regSec"><div class="wrap grid2">
   <div>
     <h2>Registros del conteo</h2>
+    <h2 style="font-size:20px;margin:4px 0 6px">Totales por punto y bloque</h2>
+    <p class="note" style="margin:0 0 6px" id="totNote">Tallos contados (estimados debajo).</p>
+    <div class="scroll"><table id="tTot" class="res2"></table></div>
     <div class="admin" id="admin">
-      <label class="f">Bloque<select id="fBl"><option value="">Todos</option></select></label>
-      <label class="f">Fecha de conteo<select id="fF"><option value="">Todas</option></select></label>
+      <label class="f">Bloque<select id="fBl"><option value="">Seleccione…</option></select></label>
+      <label class="f">Fecha de conteo<select id="fF"><option value="">Seleccione…</option></select></label>
       <button type="button" id="bDelSel" disabled>Borrar seleccionados</button>
       <button type="button" id="bDelShown">Borrar los filtrados</button>
       <span id="admMsg" class="note" role="status"></span>
@@ -250,6 +253,8 @@ header .sub{display:none}
   <div class="controls" style="margin:0 0 12px">
     <label class="f">Desde<input type="date" id="v1" value="2027-01-10"></label>
     <label class="f">Hasta<input type="date" id="v2" value="2027-02-06"></label>
+    <label class="f">Bloque<select id="vBl"><option value="">Todos</option></select></label>
+    <label class="f">Variedad<select id="vVr"><option value="">Todas</option></select></label>
   </div>
   <div class="vsum" id="vSum"></div>
   <div class="fig" id="vFig"><svg id="vSvg" role="img" aria-label="Tallos estimados por día en la ventana"></svg></div>
@@ -270,7 +275,7 @@ header .sub{display:none}
   <div class="scroll"><table class="ref" id="tRef"></table></div>
   <p class="note">Fuentes: “Tarjeta Puntos fenológicos limonium variedad Splendid 1.1” (versión vigente para Splendid) y “Fenología Limonium.xlsx” (Splendid versión anterior, Misty Blue y Misty White), Flores Ubaté S.A.S. Los días y las semanas de cada tarjeta no siempre coinciden (por ejemplo 58 días son 8,3 semanas, no 7,7); por eso puede elegir arriba si calcula con los días o con las semanas de la tarjeta.</p>
 </div></section>
-<footer class="band priv" hidden><div class="wrap">Semanas numeradas según ISO (lunes a domingo). Los registros del conteo se guardan solo en este navegador.</div></footer>
+<footer class="band priv" hidden><div class="wrap">Semanas de domingo a sábado (semana 2 de 2027: 10 al 16 de enero). Los registros del conteo se guardan solo en este navegador.</div></footer>
 
 <script src="datos/siembra.js"></script>
 <script>
@@ -300,9 +305,11 @@ const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','di
 const DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const fLarga=d=>DIA[d.getDay()]+' '+d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear();
 const fCorta=d=>d.getDate()+' '+MES[d.getMonth()];
-function isoW(d){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());const day=(t.getDay()+6)%7;t.setDate(t.getDate()-day+3);const y=t.getFullYear();const f=new Date(y,0,4);const w=1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7);return{y,w}}
-const lunes=d=>addD(d,-((d.getDay()+6)%7));
-const lunesISO=(y,w)=>addD(lunes(new Date(y,0,4)),(w-1)*7);
+function isoW0(d){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());const day=(t.getDay()+6)%7;t.setDate(t.getDate()-day+3);const y=t.getFullYear();const f=new Date(y,0,4);const w=1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7);return{y,w}}
+function isoW(d){return isoW0(addD(d,1))}
+const lunes0=d=>addD(d,-((d.getDay()+6)%7));
+const lunes=d=>addD(d,-d.getDay());
+const lunesISO=(y,w)=>addD(lunes0(new Date(y,0,4)),(w-1)*7-1);
 
 let st={v:'spl11',p:0,base:'d',fecha:ymd(new Date())};
 let rows=[],hist=[],cnt=[0,0,0,0,0,0];
@@ -364,10 +371,18 @@ function renderRef(){
 
 function est(r){return Math.round(r.t*(r.fac||1))}
 function cutOf(r){return addD(parse(r.f),dias(r.v,r.p,r.b))}
-function renderConteo(){if(typeof renderAdmin==='function')try{renderAdmin()}catch(e){}
+function renderTot(){const fd=fF&&fF!=='*'?fF:'';const rs=rows.filter(r=>!fd||r.f===fd);const m={};rs.forEach(r=>{const o=m[r.bl]||(m[r.bl]={c:[0,0,0,0,0,0],e:[0,0,0,0,0,0]});o.c[r.p]+=r.t;o.e[r.p]+=est(r)});
+  const bs=Object.keys(m).sort((x,y)=>(parseInt(x.replace(/\D/g,''))||0)-(parseInt(y.replace(/\D/g,''))||0));
+  $('totNote').textContent='Tallos contados por punto (estimados debajo)'+(fd?', conteo del '+fd:', todas las fechas')+'.';
+  if(!bs.length){$('tTot').innerHTML='<tbody><tr><td class="empty">Sin registros.</td></tr></tbody>';return}
+  const T={c:[0,0,0,0,0,0],e:[0,0,0,0,0,0]};bs.forEach(b=>{for(let i=0;i<6;i++){T.c[i]+=m[b].c[i];T.e[i]+=m[b].e[i]}});
+  const row=(n,o,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td class="bl">'+esc(n)+'</td>'+ORD.map(i=>'<td class="n">'+(o.c[i]?fmtN(o.c[i],0)+'<br><small style="color:var(--mute)">'+fmtN(o.e[i],0)+'</small>':'')+'</td>').join('')+'<td class="n"><b>'+fmtN(o.c.reduce((a,b)=>a+b,0),0)+'</b><br><small style="color:var(--mute)">'+fmtN(o.e.reduce((a,b)=>a+b,0),0)+'</small></td></tr>';
+  $('tTot').innerHTML='<thead><tr><th>Bloque</th>'+ORD.map(i=>'<th class="n">'+PUNTOS[i].replace('Punto ','')+'</th>').join('')+'<th class="n">Total</th></tr></thead><tbody>'+bs.map(b=>row(b,m[b])).join('')+row('Total',T,'tg')+'</tbody>'}
+function renderConteo(){try{renderTot()}catch(e){}if(typeof renderAdmin==='function')try{renderAdmin()}catch(e){}
   const tb=$('tConteo').tBodies[0];
   if(!rows.length){tb.innerHTML='<tr><td colspan="12" class="empty">Aún no hay registros. Agregue el primer bloque arriba.</td></tr>'}
-  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);if(fBl&&r.bl!==fBl)return '';if(fF&&r.f!==fF)return '';return '<tr><td class="selc" data-l="Sel."><input type="checkbox" class="sel" data-i="'+i+'"'+(selIds.has(r.id)?' checked':'')+' aria-label="Seleccionar"></td><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+' · cama '+esc(r.cm):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+(SRV&&!OP&&r.id?'<input type="number" min="1" step="1" class="edt" data-edit="'+i+'" value="'+r.t+'" aria-label="Corregir tallos" style="width:5.5em;min-height:36px;padding:4px 6px;text-align:right">':fmtN(r.t,0))+'</td><td class="n" data-l="Tallos/planta">'+(r.ms?fmtN(r.t/r.ms,2):'')+'</td><td class="n" data-l="Cama piloto">'+(r.pl?fmtN(Math.round(r.t/r.ms*r.pl),0):'')+'</td><td class="n" data-l="Lado (5 camas)">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
+  else tb.innerHTML=rows.map((r,i)=>{const c=cutOf(r),w=isoW(c);if(!okF(r))return '';return '<tr><td class="selc" data-l="Sel."><input type="checkbox" class="sel" data-i="'+i+'"'+(selIds.has(r.id)?' checked':'')+' aria-label="Seleccionar"></td><td data-l="Bloque">'+esc(r.bl)+'</td><td data-l="Nave">'+(r.cm?'N'+esc(r.nv)+' · '+fmtN(r.np||0,0)+' pl ÷'+(r.ms||'')+' · cama '+esc(r.cm):'—')+'</td><td data-l="Variedad">'+esc(r.vr||VAR[r.v].n)+'</td><td data-l="Conteo">Sem '+isoW(parse(r.f)).w+' · '+esc(fCorta(parse(r.f)))+'</td><td data-l="Punto">'+PUNTOS[r.p]+'</td><td class="n" data-l="Contados">'+(SRV&&!OP&&r.id?'<input type="number" min="1" step="1" class="edt" data-edit="'+i+'" value="'+r.t+'" aria-label="Corregir tallos" style="width:5.5em;min-height:36px;padding:4px 6px;text-align:right">':fmtN(r.t,0))+'</td><td class="n" data-l="Tallos/planta">'+(r.ms?fmtN(r.t/r.ms,2):'')+'</td><td class="n" data-l="Cama piloto">'+(r.pl?fmtN(Math.round(r.t/r.ms*r.pl),0):'')+'</td><td class="n" data-l="Lado (5 camas)">'+fmtN(est(r),0)+'</td><td data-l="Corte">Sem '+w.w+' · '+fCorta(c)+'</td><td><button type="button" data-del="'+i+'" aria-label="Quitar">Quitar</button></td></tr>'}).join('');
+  if(rows.length&&!tb.innerHTML.trim())tb.innerHTML='<tr><td colspan="12" class="empty">Seleccione un bloque o una fecha de conteo (o Todos) para ver los registros.</td></tr>';
   $('sReg').textContent='Ver detalle de registros ('+rows.length+' líneas · '+fmtN(rows.reduce((x,r)=>x+r.t,0),0)+' tallos contados · '+fmtN(rows.reduce((x,r)=>x+est(r),0),0)+' estimados)';
   {const nv={};rows.forEach(r=>{if(!r.cm)return;const k=r.bl+'|'+r.nv+'|'+r.f;const o=nv[k]||(nv[k]={bl:r.bl,nv:r.nv,f:r.f,l:new Set(),p:[0,0,0,0,0,0]});o.l.add(r.cm);o.p[r.p]+=est(r)});
    const ks=Object.keys(nv).sort();
@@ -380,23 +395,30 @@ function renderConteo(){if(typeof renderAdmin==='function')try{renderAdmin()}cat
 function renderVentana(){
   const a=parse($('v1').value||'2027-01-10'),b=parse($('v2').value||'2027-02-06');
   const n=Math.round((b-a)/864e5)+1;if(!(n>0&&n<=120)){$('vSum').textContent='Revise las fechas de la ventana.';$('vSvg').innerHTML='';return}
+  {const bs=[...new Set(rows.map(r=>r.bl))].sort(),vs=[...new Set(rows.map(r=>r.vr||VAR[r.v].n))].sort(),cb=$('vBl').value,cv=$('vVr').value;
+   $('vBl').innerHTML='<option value="">Todos</option>'+bs.map(b=>'<option'+(b===cb?' selected':'')+'>'+esc(b)+'</option>').join('');
+   $('vVr').innerHTML='<option value="">Todas</option>'+vs.map(v=>'<option'+(v===cv?' selected':'')+'>'+esc(v)+'</option>').join('')}
+  const vb=$('vBl').value,vv=$('vVr').value;
   const day=new Array(n).fill(0);let antes=0,despues=0;
-  rows.forEach(r=>{const i=Math.round((cutOf(r)-a)/864e5),e=est(r);if(i<0)antes+=e;else if(i>=n)despues+=e;else day[i]+=e});
+  rows.filter(r=>(!vb||r.bl===vb)&&(!vv||(r.vr||VAR[r.v].n)===vv)).forEach(r=>{const i=Math.round((cutOf(r)-a)/864e5),e=est(r);if(i<0)antes+=e;else if(i>=n)despues+=e;else day[i]+=e});
   const tot=day.reduce((x,y)=>x+y,0),mx=Math.max(...day),pk=day.indexOf(mx);
-  const wk={};day.forEach((v,i)=>{const w=isoW(addD(a,i)).w;wk[w]=(wk[w]||0)+v});
-  $('vSum').innerHTML='<div><b>'+fmtN(tot,0)+'</b><small>tallos en la ventana</small></div><div><b>'+(mx?esc(fCorta(addD(a,pk))):'—')+'</b><small>día pico'+(mx?' · '+fmtN(mx,0)+' tallos':'')+'</small></div><div><b>'+fmtN(antes,0)+'</b><small>antes de la ventana</small></div><div><b>'+fmtN(despues,0)+'</b><small>después de la ventana</small></div>'+Object.keys(wk).map(w=>'<div><b>'+fmtN(wk[w],0)+'</b><small>semana '+w+'</small></div>').join('');
+  const wk={},wkl=[];day.forEach((v,i)=>{const ww=isoW(addD(a,i)),w=ww.y+pad(ww.w);if(!(w in wk))wkl.push(w);wk[w]=(wk[w]||0)+v});
+  $('vSum').innerHTML='<div><b>'+fmtN(tot,0)+'</b><small>total tallos en la ventana'+(vb||vv?' ('+esc([vb,vv].filter(Boolean).join(' · '))+')':'')+'</small></div><div><b>'+(mx?esc(fCorta(addD(a,pk))):'—')+'</b><small>día pico'+(mx?' · '+fmtN(mx,0)+' tallos':'')+'</small></div><div><b>'+fmtN(antes,0)+'</b><small>antes de la ventana</small></div><div><b>'+fmtN(despues,0)+'</b><small>después de la ventana</small></div>'+wkl.map(w=>'<div><b>'+fmtN(wk[w],0)+'</b><small>semana '+w+'</small></div>').join('');
   vDraw=()=>{const sv=$('vSvg'),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
     const L=48,R=10,T=16,B=52,pw=W-L-R,ph=H-T-B,bw=pw/n,top=Math.max(10,niceMax(mx));
     let o='';
     for(let k=0;k<=4;k++){const v=top*k/4,y=T+ph-ph*k/4;o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+fmtN(v,0)+'</text>'}
-    let ws=0;for(let i=0;i<=n;i++){const d=addD(a,i);if(i===n||(i>0&&d.getDay()===1)){const w=isoW(addD(a,ws)).w,x0=L+ws*bw,x1=L+i*bw;o+='<line x1="'+x0+'" x2="'+x0+'" y1="'+T+'" y2="'+(T+ph+44)+'" stroke="var(--line)"/><text x="'+((x0+x1)/2)+'" y="'+(T+ph+40)+'" text-anchor="middle" style="font-weight:600;fill:var(--ink)">Sem '+w+'</text>';ws=i}}
-    day.forEach((v,i)=>{const h=ph*v/top,x=L+i*bw,d=addD(a,i);o+='<rect x="'+(x+bw*.12)+'" y="'+(T+ph-h)+'" width="'+(bw*.76)+'" height="'+h+'" rx="2" fill="'+(i===pk&&mx?'var(--cut)':'var(--lav)')+'"><title>'+fCorta(d)+': '+fmtN(v,0)+' tallos</title></rect>';
-      if(W>=520||i%2===0)o+='<text x="'+(x+bw/2)+'" y="'+(T+ph+18)+'" text-anchor="middle">'+d.getDate()+'</text>'});
+    let ws=0;for(let i=0;i<=n;i++){const d=addD(a,i);if(i===n||(i>0&&d.getDay()===0)){const w=isoW(addD(a,ws)).w,x0=L+ws*bw,x1=L+i*bw;o+='<line x1="'+x0+'" x2="'+x0+'" y1="'+T+'" y2="'+(T+ph+44)+'" stroke="var(--line)"/><text x="'+((x0+x1)/2)+'" y="'+(T+ph+40)+'" text-anchor="middle" style="font-weight:600;fill:var(--ink)">Sem '+w+' · '+fmtN(day.slice(ws,i).reduce((p,q)=>p+q,0),0)+'</text>';ws=i}}
+    const px=i=>L+i*bw+bw/2,py=v=>T+ph-ph*v/top;
+    let dl='M'+px(0)+' '+py(day[0]);for(let i=1;i<n;i++){const x0=px(i-1),x1=px(i),xm=(x0+x1)/2;dl+=' C'+xm+' '+py(day[i-1])+' '+xm+' '+py(day[i])+' '+x1+' '+py(day[i])}
+    o+='<path d="'+dl+' L'+px(n-1)+' '+(T+ph)+' L'+px(0)+' '+(T+ph)+'Z" fill="var(--lav)" opacity=".15"/><path d="'+dl+'" fill="none" stroke="var(--lav)" stroke-width="3" stroke-linejoin="round"/>';
+    day.forEach((v,i)=>{const d=addD(a,i);if(v)o+='<circle cx="'+px(i)+'" cy="'+py(v)+'" r="'+(i===pk?5:3.5)+'" fill="'+(i===pk?'var(--cut)':'var(--lav)')+'"><title>'+fCorta(d)+': '+fmtN(v,0)+' tallos</title></circle>';
+      if(W>=520||i%2===0)o+='<text x="'+px(i)+'" y="'+(T+ph+18)+'" text-anchor="middle">'+d.getDate()+'</text>'});
     o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+ph)+'" y2="'+(T+ph)+'" stroke="var(--ink)"/>';
     if(mx){const x=L+pk*bw+bw/2,y=T+ph-ph*mx/top;o+='<text x="'+Math.min(Math.max(x,L+40),W-R-40)+'" y="'+Math.max(y-6,T+10)+'" text-anchor="middle" style="fill:var(--cut);font-weight:700">'+fmtN(mx,0)+'</text>'}
     sv.innerHTML=o};
   vDraw();
-  {const pw=v=>{const m=/^(\d{4})(\d{2})$/.exec(String(v).trim());if(!m)return null;const y=+m[1],w=+m[2],d=lunesISO(y,w);return w>=1&&isoW(d).w===w&&isoW(d).y===y?d:null};
+  {const pwX=0;const pw=v=>{const m=/^(\d{4})(\d{2})$/.exec(String(v).trim());if(!m)return null;const y=+m[1],w=+m[2],d=lunesISO(y,w);return w>=1&&isoW(d).w===w&&isoW(d).y===y?d:null};
    const t1=$('rW1').value.trim(),t2=$('rW2').value.trim(),ra=pw(t1),rb0=pw(t2);
    if(ra&&rb0&&ra<=rb0){const rb=addD(rb0,6);$('fNote').textContent='Mostrando '+t1+' a '+t2+' ('+fCorta(ra)+' al '+fCorta(rb)+').';renderRes(ra,rb)}
    else{$('fNote').textContent=(t1||t2)?'Escriba año y semana con 6 dígitos (por ejemplo 202652 a 202705), con desde menor o igual que hasta. Mostrando la ventana.':'';renderRes(a,b)}}
@@ -459,7 +481,7 @@ window.addEventListener('hashchange',route);setTimeout(route,0);
 function niceMax(v){if(v<=0)return 10;const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
 let vDraw=()=>{};
 const vRO=new ResizeObserver(()=>vDraw());vRO.observe($('vFig'));
-$('v1').addEventListener('change',renderVentana);$('v2').addEventListener('change',renderVentana);
+$('v1').addEventListener('change',renderVentana);$('vBl').addEventListener('change',renderVentana);$('vVr').addEventListener('change',renderVentana);$('v2').addEventListener('change',renderVentana);
 function render(){renderTop();renderConteo();renderVentana();if(OP&&document.body.dataset.tab==='pendientes')renderPend();save()}
 
 $('var').addEventListener('change',e=>{st.v=e.target.value;render()});
@@ -479,20 +501,21 @@ let lastBatch=[];try{lastBatch=JSON.parse(localStorage.getItem('lmz-last')||'[]'
 function showUndo(){$('bUndoOp').hidden=!(OP&&lastBatch.length)}
 $('bUndoOp').addEventListener('click',async()=>{if(!lastBatch.length)return;const ids=lastBatch.slice();lastBatch=[];try{localStorage.setItem('lmz-last','[]')}catch(e){}queue=queue.filter(q=>!ids.includes(q.id));saveQ();srvRows=srvRows.filter(r=>!ids.includes(r.id));mergeRows();render();showUndo();$('opMsg').textContent='Último registro deshecho. Vuelva a contarlo.';await Promise.all(ids.map(id=>fetch(API+'?id='+encodeURIComponent(id),{method:'DELETE'}).catch(()=>{})));pull()});
 let fBl='',fF='',selIds=new Set(),armed='';
+const okF=r=>(fBl||fF)&&(!fBl||fBl==='*'||r.bl===fBl)&&(!fF||fF==='*'||r.f===fF);
 function renderAdmin(){const bs=[...new Set(rows.map(r=>r.bl))].sort(),fs=[...new Set(rows.map(r=>r.f))].sort().reverse();
-  $('fBl').innerHTML='<option value="">Todos</option>'+bs.map(b=>'<option'+(b===fBl?' selected':'')+'>'+esc(b)+'</option>').join('');
-  $('fF').innerHTML='<option value="">Todas</option>'+fs.map(f=>'<option value="'+esc(f)+'"'+(f===fF?' selected':'')+'>'+esc(f)+'</option>').join('');
+  $('fBl').innerHTML='<option value="">Seleccione…</option><option value="*"'+(fBl==='*'?' selected':'')+'>Todos</option>'+bs.map(b=>'<option'+(b===fBl?' selected':'')+'>'+esc(b)+'</option>').join('');
+  $('fF').innerHTML='<option value="">Seleccione…</option><option value="*"'+(fF==='*'?' selected':'')+'>Todas</option>'+fs.map(f=>'<option value="'+esc(f)+'"'+(f===fF?' selected':'')+'>'+esc(f)+'</option>').join('');
   const ids=new Set(rows.map(r=>r.id));selIds.forEach(id=>{if(!ids.has(id))selIds.delete(id)});
-  const shown=rows.filter(r=>(!fBl||r.bl===fBl)&&(!fF||r.f===fF)).length;
+  const shown=rows.filter(r=>okF(r)).length;
   $('bDelSel').disabled=!selIds.size;$('bDelSel').textContent=armed==='sel'?'Confirmar: borrar '+selIds.size:'Borrar seleccionados ('+selIds.size+')';$('bDelSel').classList.toggle('danger',armed==='sel');
   $('bDelShown').textContent=armed==='shown'?'Confirmar: borrar '+shown:'Borrar los filtrados ('+shown+')';$('bDelShown').classList.toggle('danger',armed==='shown');$('bDelShown').disabled=!shown}
 async function delIds(ids){if(!ids.length)return;queue=queue.filter(q=>!ids.includes(q.id));saveQ();srvRows=srvRows.filter(r=>!ids.includes(r.id));if(!SRV){rows=rows.filter(r=>!ids.includes(r.id))}else mergeRows();selIds.clear();armed='';render();$('admMsg').textContent=ids.length+' registro(s) borrados.';if(SRV){try{await fetch(API,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})})}catch(e){}pull()}}
 $('fBl').addEventListener('change',e=>{fBl=e.target.value;armed='';$('dReg').open=true;render()});
 $('fF').addEventListener('change',e=>{fF=e.target.value;armed='';$('dReg').open=true;render()});
 $('tConteo').addEventListener('input',e=>{const c=e.target.closest('.sel');if(c){const r=rows[+c.dataset.i];if(r){c.checked?selIds.add(r.id):selIds.delete(r.id)}armed='';renderAdmin()}});
-$('selAll').addEventListener('change',e=>{rows.forEach(r=>{if((!fBl||r.bl===fBl)&&(!fF||r.f===fF)){e.target.checked?selIds.add(r.id):selIds.delete(r.id)}});armed='';render()});
+$('selAll').addEventListener('change',e=>{rows.forEach(r=>{if(okF(r)){e.target.checked?selIds.add(r.id):selIds.delete(r.id)}});armed='';render()});
 $('bDelSel').addEventListener('click',()=>{if(armed!=='sel'){armed='sel';$('admMsg').textContent='Toque de nuevo para confirmar. No se puede deshacer.';renderAdmin();return}delIds([...selIds])});
-$('bDelShown').addEventListener('click',()=>{if(armed!=='shown'){armed='shown';$('admMsg').textContent='Toque de nuevo para confirmar. No se puede deshacer.';renderAdmin();return}delIds(rows.filter(r=>(!fBl||r.bl===fBl)&&(!fF||r.f===fF)).map(r=>r.id))});
+$('bDelShown').addEventListener('click',()=>{if(armed!=='shown'){armed='shown';$('admMsg').textContent='Toque de nuevo para confirmar. No se puede deshacer.';renderAdmin();return}delIds(rows.filter(r=>okF(r)).map(r=>r.id))});
 $('bUndo').addEventListener('click',()=>{if(hist.length){rows=JSON.parse(hist.pop());render();$('msg').textContent='Cambio deshecho.'}else $('msg').textContent='Nada para deshacer.'});
 $('bClear').addEventListener('click',()=>{if(!rows.length)return;hist.push(JSON.stringify(rows));rows=[];render();$('msg').textContent='Registros borrados. Puede deshacer.'});
 $('bCopy').addEventListener('click',async()=>{const h=['Bloque','Nave','Camas piloto','Plantas representadas','Plantas muestreadas','Factor','Plantas cama piloto','Variedad','Fecha conteo','Semana conteo','Punto','Tallos contados','Tallos/planta','Tallos cama piloto','Tallos lado (estimados)','Días a corte','Fecha corte','Semana corte'];const L=[h.join('\t')].concat(rows.map(r=>{const c=cutOf(r);return[r.bl,r.nv||'',r.cm||'',r.np||'',r.ms||'',(r.fac||1).toFixed(2).replace('.',','),r.pl||'',r.vr||VAR[r.v].n,r.f,isoW(parse(r.f)).w,PUNTOS[r.p],r.t,r.ms?(r.t/r.ms).toFixed(2).replace('.',','):'',r.pl?Math.round(r.t/r.ms*r.pl):'',est(r),dias(r.v,r.p,r.b),ymd(c),isoW(c).w].join('\t')}));try{await navigator.clipboard.writeText(L.join('\n'));$('msg').textContent='Copiado. Péguelo en Excel.'}catch(err){$('msg').textContent='No se pudo copiar en este navegador.'}});
