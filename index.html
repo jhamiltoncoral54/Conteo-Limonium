@@ -351,7 +351,7 @@ function renderTop(){
   $('fecha').value=st.fecha;
   $('sem').value=isoW(parse(st.fecha)).w;
   $('bDias').setAttribute('aria-pressed',st.base==='d');$('bSem').setAttribute('aria-pressed',st.base==='w');
-  {const hs=ORD.map(i=>[PUNTOS[i],i]).map(([n,i])=>'<div class="sc"><button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button><div class="ci"><button type="button" data-d="-1" data-i="'+i+'" aria-label="Restar '+n+'">−</button><input type="number" min="0" step="1" inputmode="numeric" value="'+(cnt[i]||'')+'" placeholder="0" id="c'+i+'" data-c="'+i+'" aria-label="Tallos '+n+'"><button type="button" data-d="1" data-i="'+i+'" aria-label="Sumar '+n+'">+</button></div></div>').join('');if(hs!==window._stH){window._stH=hs;$('stages').innerHTML=hs}}
+  {const hs=ORD.map(i=>[PUNTOS[i],i]).map(([n,i])=>'<div class="sc"><button type="button" class="st" data-i="'+i+'" aria-pressed="'+(i===st.p)+'">'+stem(i)+'<span><b>'+n+'</b><small>'+V.d[i]+' días · '+fmtN(V.w[i])+' sem</small></span></button><div class="ci"><button type="button" data-d="-1" data-i="'+i+'" aria-label="Restar '+n+'">−</button><input type="number" min="0" step="1" inputmode="numeric" value="'+(cnt[i]||'')+'" placeholder="0" enterkeyhint="next" id="c'+i+'" data-c="'+i+'" aria-label="Tallos '+n+'"><button type="button" data-d="1" data-i="'+i+'" aria-label="Sumar '+n+'">+</button></div></div>').join('');if(hs!==window._stH){window._stH=hs;$('stages').innerHTML=hs}}
   {const cur=$('cBloque').value||st.bl||BLOQUES[0];$('cBloque').innerHTML=BLOQUES.map(b=>'<option'+(b===cur?' selected':'')+'>'+b+'</option>').join('');renderPil()}
   const max=Math.max(...V.d),dd=dias(st.v,st.p,st.base),left=(1-dd/max)*100;
   let rail='<div class="bar"></div><div class="rem" style="left:'+left+'%;width:'+(100-left)+'%"></div>';
@@ -519,6 +519,7 @@ $('sem').addEventListener('change',e=>{const w=parseInt(e.target.value,10),y=iso
 $('bDias').addEventListener('click',()=>{st.base='d';render()});
 $('bSem').addEventListener('click',()=>{st.base='w';render()});
 $('stages').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d){const i=+d.dataset.i;cnt[i]=Math.max(0,cnt[i]+(+d.dataset.d));$('c'+i).value=cnt[i]||'';return}const b=e.target.closest('.st');if(b){st.p=+b.dataset.i;render()}});
+$('stages').addEventListener('keydown',e=>{const c=e.target.dataset&&e.target.dataset.c;if(c==null||e.key!=='Enter')return;e.preventDefault();const k=ORD.indexOf(+c),n=ORD[k+1];if(n!=null){$('c'+n).focus()}else{e.target.blur();$('bReg').scrollIntoView({block:'center'})}});
 $('stages').addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.c!=null)e.target.select()});
 $('stages').addEventListener('input',e=>{const c=e.target.dataset.c;if(c!=null)cnt[+c]=Math.max(0,parseInt(e.target.value,10)||0)});
 $('cBloque').addEventListener('change',()=>{st.bl=$('cBloque').value;st.pil='';renderPil();usePil();render()});
