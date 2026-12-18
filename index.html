@@ -277,9 +277,13 @@ header .sub{display:none}
   <div class="scroll"><table class="ref" id="tRef"></table></div>
   <p class="note">Fuentes: “Tarjeta Puntos fenológicos limonium variedad Splendid 1.1” (versión vigente para Splendid) y “Fenología Limonium.xlsx” (Splendid versión anterior, Misty Blue y Misty White), Flores Ubaté S.A.S. Los días y las semanas de cada tarjeta no siempre coinciden (por ejemplo 58 días son 8,3 semanas, no 7,7); por eso puede elegir arriba si calcula con los días o con las semanas de la tarjeta.</p>
 </div></section>
+<section class="band priv" hidden><div class="wrap" id="plCont"></div></section>
+<script>addEventListener('DOMContentLoaded', () => { if (window.PlanoCompartido && /central/.test(location.pathname)) PlanoCompartido.montarSubida(document.getElementById('plCont')); });</script>
 <footer class="band priv" hidden><div class="wrap">Semanas de domingo a sábado (semana 2 de 2027: 10 al 16 de enero). Los registros del conteo se guardan solo en este navegador.</div></footer>
 
+<script>window.PLANO_FLOR = 'limonium';</script>
 <script src="datos/siembra.js"></script>
+<script src="plano.js"></script>
 <script>
 {
 const SB=(window.SIEMBRA&&Array.isArray(window.SIEMBRA.pilotos))?window.SIEMBRA:{pilotos:[]};
