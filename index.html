@@ -71,6 +71,14 @@ button:hover{filter:brightness(1.08)}
 .tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
 .tabs a{color:inherit;text-decoration:none;font-weight:600;padding:8px 16px;border-radius:999px;border:1.5px solid currentColor;min-height:40px;display:inline-flex;align-items:center;opacity:.8}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--lav);border-color:var(--bg);opacity:1}
+#ceTabs{display:none}body[data-mode=central] #ceTabs{display:flex}
+#ceTabs a[aria-current=page]{background:var(--bg);color:var(--lav);border-color:var(--bg);opacity:1}
+body[data-mode=central][data-ctab=conteo] [data-ct]:not([data-ct~=conteo]){display:none!important}
+body[data-mode=central][data-ctab=registros] [data-ct]:not([data-ct~=registros]){display:none!important}
+body[data-mode=central][data-ctab=totales] [data-ct]:not([data-ct~=totales]){display:none!important}
+body[data-mode=central][data-ctab=curva] [data-ct]:not([data-ct~=curva]){display:none!important}
+body[data-mode=central][data-ctab=resumen] [data-ct]:not([data-ct~=resumen]){display:none!important}
+body[data-mode=central][data-ctab=plano] [data-ct]:not([data-ct~=plano]){display:none!important}
 body[data-mode=central] #opTabs,body[data-mode=central][data-pin=open] #lockBand,body[data-mode=central] #pendSec{display:none!important}
 body[data-mode=op] #regSec,body[data-mode=op] #lockBand,body[data-mode=op] .priv,body[data-mode=op] footer{display:none!important}
 body[data-mode=op][data-tab=pendientes] .track{display:none!important}
@@ -149,6 +157,7 @@ header .sub{display:none}
 </head>
 <body>
 <header class="band"><div class="wrap">
+  <nav class="tabs" id="ceTabs" aria-label="Central"><a href="#c-conteo" data-t="conteo">Conteo</a><a href="#c-registros" data-t="registros">Registros</a><a href="#c-totales" data-t="totales">Totales</a><a href="#c-curva" data-t="curva">Curva</a><a href="#c-resumen" data-t="resumen">Resumen</a><a href="#c-plano" data-t="plano">Plano</a></nav>
   <nav class="tabs" id="opTabs" aria-label="Vistas"><a href="#conteo" id="tabC">Conteo</a><a href="#pendientes" id="tabP">Falta por contar</a></nav>
   <h1>Conteo Limonium</h1>
   <p class="sub">¿Cuándo se corta este tallo? Escoja la fecha del conteo y el punto fenológico que observa. La app calcula las semanas que faltan para el corte y la semana de cosecha.</p>
@@ -162,7 +171,7 @@ header .sub{display:none}
   </div>
 </div></header>
 
-<section class="band track"><div class="wrap">
+<section class="band track" data-ct="conteo"><div class="wrap">
   <h2>Conteo por bloque</h2>
   <form class="form" id="fConteo" style="max-width:640px">
     <label class="f">Bloque<select id="cBloque"></select></label>
@@ -204,12 +213,12 @@ header .sub{display:none}
   <p class="note">Camas piloto del bloque y si ya tienen conteo en la semana seleccionada arriba. Toque una pendiente para ir a contarla.</p>
 </div></section>
 
-<section class="band" id="regSec"><div class="wrap grid2">
+<section class="band" id="regSec" data-ct="registros totales"><div class="wrap grid2">
   <div>
-    <h2>Registros del conteo</h2>
-    <h2 style="font-size:20px;margin:4px 0 6px">Totales por punto y bloque</h2>
+    <div data-ct="totales"><h2>Totales por punto y bloque</h2>
     <p class="note" style="margin:0 0 6px" id="totNote">Tallos contados (estimados debajo).</p>
-    <div class="scroll"><table id="tTot" class="res2"></table></div>
+    <div class="scroll"><table id="tTot" class="res2"></table></div></div>
+    <div data-ct="registros"><h2>Registros del conteo</h2>
     <div class="admin" id="admin">
       <label class="f">Bloque<select id="fBl"><option value="">Seleccione…</option></select></label>
       <label class="f">Fecha de conteo<select id="fF"><option value="">Seleccione…</option></select></label>
@@ -226,16 +235,16 @@ header .sub{display:none}
       <button type="button" id="bUndo">Deshacer</button>
       <button type="button" id="bClear">Borrar todo</button>
       <span id="msg" class="note" style="margin:auto 0" role="status"></span>
-    </div>
+    </div></div>
   </div>
-  <div class="priv" hidden>
+  <div class="priv" data-ct="totales" hidden>
     <h2>Tallos estimados por semana de corte</h2>
     <p class="note" style="margin:0 0 8px">Tallos contados ÷ plantas muestreadas × plantas de la nave (plano de siembra).</p>
     <div class="proj" id="proj"></div>
   </div>
 </div></section>
 
-<section class="band" id="lockBand"><div class="wrap">
+<section class="band" id="lockBand" data-ct="totales curva resumen plano"><div class="wrap">
   <form id="fPin" class="pinbox">
     <h2 style="margin:0">Información de pronóstico</h2>
     <p class="note" style="margin:0">Total por nave, curva de la ventana, resumen por semana y tabla de puntos. Ingrese el PIN para verla.</p>
@@ -244,14 +253,14 @@ header .sub{display:none}
   </form>
 </div></section>
 
-<section class="band priv" hidden><div class="wrap">
+<section class="band priv" data-ct="totales" hidden><div class="wrap">
     <h2 style="margin-top:22px;font-size:20px">Total por nave</h2>
     <p class="note" style="margin:0 0 8px">Suma de los dos lados (cama piloto A + B) por punto fenológico.</p>
     <div class="scroll"><table class="stack" id="tNave"></table></div>
 </div></section>
 
-<section class="band priv" id="ventana" hidden><div class="wrap">
-  <h2 id="vTit">Ventana San Valentín</h2>
+<section class="band priv" id="ventana" data-ct="curva resumen" hidden><div class="wrap">
+  <div data-ct="curva"><h2 id="vTit">Ventana San Valentín</h2>
   <div class="controls" style="margin:0 0 12px">
     <label class="f">Desde<input type="date" id="v1" value="2027-01-10"></label>
     <label class="f">Hasta<input type="date" id="v2" value="2027-02-06"></label>
@@ -259,8 +268,8 @@ header .sub{display:none}
     <label class="f">Variedad<select id="vVr"><option value="">Todas</option></select></label>
   </div>
   <div class="vsum" id="vSum"></div>
-  <div class="fig" id="vFig"><svg id="vSvg" role="img" aria-label="Tallos estimados por día en la ventana"></svg></div>
-  <h2 style="margin-top:28px">Resumen tallos por bloque, variedad y semana</h2>
+  <div class="fig" id="vFig"><svg id="vSvg" role="img" aria-label="Tallos estimados por semana"></svg></div></div>
+  <div data-ct="resumen"><h2>Resumen tallos por bloque, variedad y semana</h2>
   <div class="controls" style="margin:0 0 12px">
     <label class="f">Desde (año semana)<input type="text" id="rW1" inputmode="numeric" maxlength="6" placeholder="202652" style="width:9em"></label>
     <label class="f">Hasta (año semana)<input type="text" id="rW2" inputmode="numeric" maxlength="6" placeholder="202705" style="width:9em"></label>
@@ -268,18 +277,17 @@ header .sub{display:none}
   </div>
   <p class="note" id="fNote" style="margin:0 0 8px"></p>
   <div class="scroll"><table class="res2" id="tRes"></table></div>
-  <div class="tools"><button type="button" id="bCopyRes">Copiar resumen para Excel</button><span id="msgRes" class="note" style="margin:auto 0" role="status"></span></div>
-  <p class="note">Eje X: días de la ventana agrupados por semana ISO. Eje Y: tallos estimados que llegan a punto de corte ese día (conteo de camas piloto extrapolado).</p>
+  <div class="tools"><button type="button" id="bCopyRes">Copiar resumen para Excel</button><span id="msgRes" class="note" style="margin:auto 0" role="status"></span></div></div>
 </div></section>
 
-<section class="band priv" style="background:var(--greenbg)" hidden><div class="wrap">
+<section class="band priv" data-ct="plano" style="background:var(--greenbg)" hidden><div class="wrap">
   <h2>Tabla de puntos fenológicos</h2>
   <div class="scroll"><table class="ref" id="tRef"></table></div>
   <p class="note">Fuentes: “Tarjeta Puntos fenológicos limonium variedad Splendid 1.1” (versión vigente para Splendid) y “Fenología Limonium.xlsx” (Splendid versión anterior, Misty Blue y Misty White), Flores Ubaté S.A.S. Los días y las semanas de cada tarjeta no siempre coinciden (por ejemplo 58 días son 8,3 semanas, no 7,7); por eso puede elegir arriba si calcula con los días o con las semanas de la tarjeta.</p>
 </div></section>
-<section class="band priv" hidden><div class="wrap" id="plCont"></div></section>
+<section class="band priv" data-ct="plano" hidden><div class="wrap" id="plCont"></div></section>
 <script>addEventListener('DOMContentLoaded', () => { if (window.PlanoCompartido && /central/.test(location.pathname)) PlanoCompartido.montarSubida(document.getElementById('plCont')); });</script>
-<footer class="band priv" hidden><div class="wrap">Semanas de domingo a sábado (semana 2 de 2027: 10 al 16 de enero). Los registros del conteo se guardan solo en este navegador.</div></footer>
+<footer class="band priv" data-ct="plano" hidden><div class="wrap">Semanas de domingo a sábado (semana 2 de 2027: 10 al 16 de enero). Los registros del conteo se guardan solo en este navegador.</div></footer>
 
 <script>window.PLANO_FLOR = 'limonium';</script>
 <script src="datos/siembra.js"></script>
@@ -546,6 +554,11 @@ let seeded=false;try{seeded=localStorage.getItem('lmz-rows4')!==null}catch(e){}
 if(!rows.length&&!seeded&&!PIL.length){rows=[{bl:'Bl 14',v:'spl11',f:st.fecha,p:1,t:420,b:'d'},{bl:'Bl 14',v:'spl11',f:st.fecha,p:3,t:310,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:4,t:180,b:'d'},{bl:'Bl 16',v:'spl11',f:st.fecha,p:5,t:95,b:'d'}];$('msg').textContent='Registros de ejemplo: bórrelos con “Borrar todo”.'}
 usePil();render();if(typeof showUndo==='function')showUndo();
 }
+</script>
+<script>
+(function(){const T=['conteo','registros','totales','curva','resumen','plano'];
+function go(){const h=(location.hash||'').replace('#c-','');const t=T.includes(h)?h:'registros';document.body.dataset.ctab=t;document.querySelectorAll('#ceTabs a').forEach(a=>{if(a.dataset.t===t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(t==='curva'&&typeof vDraw==='function')setTimeout(()=>{try{vDraw()}catch(e){}},0);if(t==='registros'){const d=document.getElementById('dReg');if(d)d.open=true}}
+window.addEventListener('hashchange',go);go()})();
 </script>
 </body>
 </html>
