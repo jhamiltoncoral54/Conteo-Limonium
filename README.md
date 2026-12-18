@@ -42,3 +42,11 @@ Sin `datos/siembra.js` la app funciona con la lista fija de bloques y sin extrap
 - `https://conteo-limonium.vercel.app/central` → base central con toda la información (PIN).
 - Los conteos se guardan en `api/conteos.js` (función de Vercel) sobre Upstash Redis (base `upstash-kv-byzantine-prism`, plan gratuito, conectada al proyecto). Variables: `KV_REST_API_URL`, `KV_REST_API_TOKEN`.
 - La central se actualiza cada 15 s. Si el celular no tiene señal, los registros quedan en cola y se envían después.
+
+## Plano de siembra compartido con Conteo Statice
+
+En la central (con el PIN abierto) hay una sección **Plano de siembra**: elija el Excel y toque **Guardar y actualizar** (PIN de la central). Se guarda un plano por cada flor de la columna *Flor*; los teléfonos lo detectan en menos de 15 segundos y muestran el aviso **Actualizar**.
+
+Para que subir el plano en Limonium también actualice Statice (y al revés), conecte los dos proyectos de Vercel a la **misma** base de Upstash. Los conteos no se mezclan: Limonium usa la clave `conteos` y Statice `statice:conteos`. El plano va en `plano:limonium` y `plano:statice`.
+
+`plano.js` y `api/plano.js` son los mismos archivos del repositorio CONTEO-STATICE (solo cambia el PIN por defecto, `2027`, que se puede cambiar con la variable `PLANO_PIN`). `datos/siembra.js` queda como respaldo.
